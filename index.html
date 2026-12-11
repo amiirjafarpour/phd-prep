@@ -1218,7 +1218,7 @@ function makeDays() {
     if (fri) {
       kind='buffer';
       quota={j1:40,j2:0,tests:8,testMin:15,errMin:5,langMin:0};
-      blocks.push({label:'مرور یا جبران عقب‌افتادگی',course:null});
+      blocks.push({label:'مرور همهٔ سؤال‌های هفته',course:null});
     }
     if (MOCK_DAYS.includes(n)) {
       kind='sim';
@@ -1254,6 +1254,35 @@ function pagesForDay(day) {
     return true;
   }).slice(0,4);
 }
+function weeklyQuestionIds(friday) {
+  const ids = new Set();
+  // Program weeks run from Saturday through Thursday; Friday review is separate.
+  for (let n=Math.max(1,friday-6); n<friday; n++) {
+    const s=S.sess[dayKey(n)];
+    for (const id of s?.quiz||[]) if (Q[id] && Number.isInteger(s.ans?.[id])) ids.add(id);
+  }
+  for (const id of S.sess['extra-week-'+friday]?.quiz||[]) if (Q[id]) ids.add(id);
+  return [...ids];
+}
+function startWeeklyReview(friday) {
+  if (!DAYS[friday-1]?.fri || friday>todayDay()) return false;
+  const key='weekly-'+friday, ids=weeklyQuestionIds(friday);
+  if (!ids.length) return false;
+  if (!S.sess[key]?.init) {
+    S.sess[key]={init:true,started:Date.now(),gate:[],quiz:ids,paced:true};
+    save();
+  } else {
+    const s=S.sess[key], previous=new Set(s.quiz);
+    const added=ids.filter(id=>!previous.has(id));
+    if (added.length) {
+      s.quiz.push(...added);
+      // Keep earlier answers. Reopen only to review questions added later in the week.
+      if(s.quizDone){s.quizDone=false;s.fixDone=false;s.ended=null;}
+      save();
+    }
+  }
+  return true;
+}
 function pickPlanQuiz(day,r,pages) {
   const n=day.quota.tests;
   if (!n) return [];
@@ -1262,24 +1291,34 @@ function pickPlanQuiz(day,r,pages) {
     return shuffle(Object.entries(dist).flatMap(([c,k])=>
       shuffle(D.questions.filter(q=>q.c===c&&!q.f),r).slice(0,k).map(q=>q.id)),r);
   }
+  if(day.fri) return weeklyQuestionIds(day.n);
   const sources=new Set((pages||day.read||[]).map(id=>PG[id].source||id));
   const units=new Set([...(day.units||[]), ...(pages||[]).map(id=>PG[id].u)]);
   const due=new Set(dueIds());
+  const seenInSessions=new Set();
+  for(let n=1;n<day.n;n++){
+    const s=S.sess[dayKey(n)];
+    for(const id of s?.quiz||[]) if(Number.isInteger(s.ans?.[id])) seenInSessions.add(id);
+  }
   const studied=new Set(DAYS.slice(0,day.n-1).flatMap(d=>d.read)
     .filter(lessonRead).map(p=>PG[p].u));
   const ranked=D.questions.filter(q=>!q.f&&!reservedMock(q.id)).map(q=>{
-    const same=units.has(q.u), direct=q.pg.some(p=>sources.has(p)), seen=!!S.qs[q.id]?.att;
-    const rank=direct?8:same?5:due.has(q.id)?4:studied.has(q.u)?2:seen?1:0;
-    return {id:q.id,c:q.c,rank:rank+r(),allowed:rank>0};
-  }).sort((a,b)=>b.rank-a.rank);
-  if(day.thu){
-    return shuffle(['آمار','زبان'].flatMap(c=>ranked.filter(x=>x.c===c).slice(0,n/2).map(x=>x.id)),r);
+    const rank=q.pg.some(p=>sources.has(p))?8:units.has(q.u)?5:studied.has(q.u)?2:0;
+    const stat=S.qs[q.id];
+    return {id:q.id,c:q.c,rank,score:rank+r(),seen:!!stat?.att||seenInSessions.has(q.id),
+      review:due.has(q.id)&&stat.last<reviewClock()};
+  }).sort((a,b)=>b.score-a.score);
+  function mix(pool, count, relevant) {
+    const fresh=pool.filter(x=>!x.seen&&relevant(x));
+    const review=pool.filter(x=>x.review);
+    const old=review.slice(0,Math.floor(count/5));
+    return [...fresh.slice(0,count-old.length),...old].map(x=>x.id);
   }
-  const chosen=ranked.filter(x=>x.allowed).slice(0,n).map(x=>x.id);
-  if (!chosen.length && day.kind==='review') {
-    return shuffle(D.questions.filter(q=>!q.f&&!reservedMock(q.id)&&['بازاریابی','استراتژیک'].includes(q.c)),r).slice(0,n).map(q=>q.id);
-  }
-  return chosen;
+  if(day.thu) return shuffle(['آمار','زبان'].flatMap(c=>
+    mix(ranked.filter(x=>x.c===c),n/2,()=>true)),r);
+  const relevant=x=>x.rank>0||(day.kind==='review'&&['بازاریابی','استراتژیک'].includes(x.c));
+  const pool=ranked.filter(x=>x.rank>0||relevant(x)||x.review);
+  return mix(pool,n,relevant);
 }
 
 function lessonBody(id) {
@@ -1541,15 +1580,15 @@ function dueIds(){return Object.keys(S.qs).filter(id=>Q[id]&&S.qs[id].wr>0&&S.qs
 function wrongIds(){return Object.keys(S.qs).filter(id=>Q[id]&&S.qs[id].wr>0&&S.qs[id].box<4)}
 /* ---------- sessions ---------- */
 function sess(key){return S.sess[key]||(S.sess[key]={})}
-function dayDone(n){return mockNumberForDay(n)?!!mockState(mockNumberForDay(n))?.finished:!!S.sess[dayKey(n)]?.ended}
-function dayPartial(n){const m=mockNumberForDay(n);if(m)return !!mockState(m)&&!mockState(m).finished;const s=S.sess[dayKey(n)];return !!(s?.started&&!s.ended)}
+function dayDone(n){return mockNumberForDay(n)?!!mockState(mockNumberForDay(n))?.finished:!!(S.sess[dayKey(n)]?.ended||(DAYS[n-1]?.fri&&S.sess['weekly-'+n]?.ended))}
+function dayPartial(n){const m=mockNumberForDay(n);if(m)return !!mockState(m)&&!mockState(m).finished;const s=S.sess[dayKey(n)]||(DAYS[n-1]?.fri?S.sess['weekly-'+n]:null);return !!(s?.started&&!s.ended)}
 function startSession(key,day,{reviewOnly=false}={}){
   const s=sess(key);if(s.init)return s;
   s.init=true;s.started=Date.now();
   if(day){
     const r=rng(day.n*7919+13);
     s.gate=reviewOnly?[]:pagesForDay(day);
-    s.quiz=pickPlanQuiz(day,r,s.gate);
+    s.quiz=day.fri && day.kind!=='sim'?[]:pickPlanQuiz(day,r,s.gate);
     s.paced=true;
     s.exam=day.kind==='sim';
   }
@@ -1594,9 +1633,10 @@ function parseRoute(input){
       return {key:'review/'+n+'/'+num,tab:'day',day:n,rev:{sk:dayKey(n),i:+num-1}};
     }
   }catch{}
-  const match=/^day-(\d+|drill|sprint|repair-[12])$/.exec(key);
+  const match=/^day-(\d+|drill|sprint|repair-[12]|weekly-\d+)$/.exec(key);
   if(match){
     const val=match[1],day=/^\d+$/.test(val)?Number(val):val;
+    if(String(day).startsWith('weekly-')&&!DAYS[+String(day).slice(7)-1]?.fri)return parseRoute('home');
     if(typeof day!=='number'||DAYS[day-1])return {key:'day-'+day,tab:'day',day};
   }
   if(Object.hasOwn(ROUTE_LABELS,key))return {key,tab:key};
@@ -1604,12 +1644,13 @@ function parseRoute(input){
 }
 function pageName(v){
   if(v.tab==='mock')return 'شبیه‌سازی '+fa(v.mock);
-  if(v.tab==='day')return v.rev?'مرور جزوه':v.day==='sprint'?'تست سریع':v.day==='drill'?'تمرین':String(v.day).startsWith('repair-')?'تمرین ترمیم':'روز '+fa(v.day);
+  if(v.tab==='day')return v.rev?'مرور جزوه':String(v.day).startsWith('weekly-')?'مرور هفته':v.day==='sprint'?'تست سریع':v.day==='drill'?'تمرین':String(v.day).startsWith('repair-')?'تمرین ترمیم':'روز '+fa(v.day);
   return v.lib?'جزوه':ROUTE_LABELS[v.tab];
 }
 function parentRoute(v){
   if(v.tab==='mock')return 'coach';
   if(v.rev)return 'day-'+v.day;
+  if(String(v.day).startsWith('weekly-'))return 'day-'+String(v.day).slice(7);
   if(v.lib)return 'lib';
   if(v.tab==='day')return typeof v.day==='number'?'plan':v.day==='drill'?'notes':String(v.day).startsWith('repair-')?'coach':'home';
   return 'home';
@@ -1720,10 +1761,10 @@ function vHome(){
   const done=DAYS.filter(d=>dayDone(d.n)).length, dl=daysToExam();
   const readToday=day.kind==='read'?day.read.filter(lessonRead).length:0;
   const due=dueIds().length, q=day.quota;
-  const label=s?.ended?'دیدن نتیجهٔ امروز':s?.init?'ادامهٔ برنامهٔ امروز':day.fri?(pagesForDay(day).length?'شروع جبران':'شروع مرور جمعه'):'شروع برنامهٔ امروز';
+  const label=day.fri&&day.kind!=='sim'?'مرور سؤال‌های این هفته':s?.ended?'دیدن نتیجهٔ امروز':s?.init?'ادامهٔ برنامهٔ امروز':'شروع برنامهٔ امروز';
   const date=todayIdx()<1?'شروع از ۱۷ آذر':todayIdx()>DAYS.length?'دوره به پایان رسیده':day.date;
   const budget=(day.thu&&day.kind==='read'?[['آمار',q.j1],['زبان',q.langMin],['تست',q.testMin],['رفع اشکال',q.errMin]]:
-    [['مطالعه',day.fri&&!pagesForDay(day).length?0:q.j1+q.j2],['تست',q.testMin],['رفع اشکال',q.errMin]]).filter(x=>x[1]>0);
+    [['مطالعه',day.fri?0:q.j1+q.j2],['تست',day.fri?0:q.testMin],['رفع اشکال',day.fri?0:q.errMin]]).filter(x=>x[1]>0);
   const cov=coverage();
   return `<div class="ux-home">
     <section class="card ux-today" aria-labelledby="todayHeading">
@@ -1732,7 +1773,7 @@ function vHome(){
       ${day.blocks.length>1?`<ul class="ux-today-topics">${day.blocks.slice(1).map(x=>`<li>${esc(x.label)}</li>`).join('')}</ul>`:''}
       ${budget.length?`<dl class="ux-budget ${budget.length===4?'ux-budget-four':''}">${budget.map(([name,time])=>`<div><dt>${name}</dt><dd><b>${fa(time)}</b> دقیقه</dd></div>`).join('')}</dl>`:''}
       ${day.kind==='read'?`<div class="ux-progress"><span>مطالعهٔ امروز</span><span>${fa(readToday)} از ${fa(day.read.length)} بخش</span><progress max="${day.read.length}" value="${readToday}" aria-label="پیشرفت مطالعهٔ امروز"></progress></div>`:''}
-      <div class="ux-today-actions"><button type="button" class="btn pri" ${s?.init?`data-go="day-${n}"`:`data-startday="${n}"`}>${label}<span aria-hidden="true">←</span></button>${day.fri&&!s?.init&&pagesForDay(day).length?`<button type="button" class="btn" data-reviewday="${n}">فقط مرور</button>`:`<button type="button" class="btn" data-sprint="1">تست سریع <span>۱۰ دقیقه</span></button>`}</div>
+      <div class="ux-today-actions"><button type="button" class="btn pri" ${s?.init||day.fri?`data-go="day-${n}"`:`data-startday="${n}"`}>${label}<span aria-hidden="true">←</span></button>${!day.fri?' <button type="button" class="btn" data-sprint="1">تست سریع <span>۱۰ دقیقه</span></button>':''}</div>
     </section>
     <aside class="ux-aside" aria-label="پیشرفت و میان‌برها">
       <section class="card ux-countdown">
@@ -1772,19 +1813,30 @@ function vPlan(){
   DAYS.forEach(d=>{const cls=['cell'];if(dayDone(d.n))cls.push('done');else if(dayPartial(d.n))cls.push('part');if(d.n===todayIdx())cls.push('today');if(d.thu)cls.push('ux-thu');if(d.fri)cls.push('ux-fri');if(d.kind==='weekly'||d.kind==='sim'||d.kind==='half')cls.push('ex');
     cells+=`<button class="${cls.join(' ')}" data-go="day-${d.n}" aria-label="روز ${d.n}">${fa(d.n)}<small>${d.kind==='sim'?'آزمون':d.fri?'مرور':d.thu?'آمار/زبان':d.kind==='weekly'?'هفتگی':d.kind==='sim'?'شبیه':d.kind==='half'?'نیمه':d.kind==='test'?'تست':d.kind==='review'?'مرور':d.kind==='round2'?'دور۲':'جزوه'}</small></button>`});
   const list=DAYS.map(d=>`<button class="item" data-go="day-${d.n}"><b class="num" style="width:34px;color:var(--gold)">${fa(d.n)}</b><div class="grow"><div style="font-weight:700">${esc(d.blocks[0].label)}</div>${d.blocks.slice(1).map(x=>`<div class="mute small">${esc(x.label)}</div>`).join('')}<div class="mute small">${esc(d.date)} | ${KIND[d.kind]}</div></div><span>${dayDone(d.n)?'✓':''}</span></button>`).join('');
-  return `<section class="card"><div class="sec-t"><h1>تقویم ${fa(DAYS.length)} روزه</h1><button class="btn sm" data-go="day-${todayDay()}">روز امروز</button></div><p class="mute small">پنجشنبه‌ها آمار و زبان. جمعه‌های عادی مرور یا جبران. دو جمعهٔ آخر ساعت ۸ صبح تهران شبیه‌سازی کامل و بعد مرور خطاها.</p><div class="cal">${cells}</div><div class="legend" style="margin-top:12px"><span><i style="background:var(--good-soft);border-color:var(--good)"></i>انجام شد</span><span><i style="background:var(--gold-soft);border-color:var(--gold)"></i>نیمه‌کاره</span><span><i style="border-style:dashed"></i>آزمون</span></div></section><section class="list">${list}</section>`}
+  return `<section class="card"><div class="sec-t"><h1>تقویم ${fa(DAYS.length)} روزه</h1><button class="btn sm" data-go="day-${todayDay()}">روز امروز</button></div><p class="mute small">پنجشنبه‌ها آمار و زبان. جمعه‌ها مرور همهٔ سؤال‌های همان هفته. دو جمعهٔ آخر، شبیه‌سازی کامل ساعت ۸ صبح تهران هم طبق برنامه برقرار است.</p><div class="cal">${cells}</div><div class="legend" style="margin-top:12px"><span><i style="background:var(--good-soft);border-color:var(--good)"></i>انجام شد</span><span><i style="background:var(--gold-soft);border-color:var(--gold)"></i>نیمه‌کاره</span><span><i style="border-style:dashed"></i>آزمون</span></div></section><section class="list">${list}</section>`}
 /* ---------- DAY ---------- */
 function stageOf(s){ if(!s.gate||!s.gate.length)s.readDone=true; if(!s.readDone)return 'read'; if(!s.quizDone)return 'quiz'; if(!s.fixDone)return 'fix'; return 'end'}
 function dayMeta(key){
+  if(String(key).startsWith('weekly-'))return {n:0,date:'',kind:'review',blocks:[],quota:{tests:S.sess[key]?.quiz?.length||0,testMin:0}};
   if(String(key).startsWith('repair-'))return {n:0,date:'',kind:'test',blocks:[{label:'تمرین ترمیم',course:null}],quota:{tests:5,testMin:12,errMin:0,langMin:0}};
   if(key==='sprint')return {n:0,date:'',kind:'test',blocks:[{label:'تست سریع',course:null}],quota:{tests:5,testMin:10,errMin:0,langMin:0}};
   if(key==='drill'){return {n:0,date:'',kind:'review',blocks:[{label:'تمرین دفترچهٔ خطا',course:null}],quota:{j1:0,j2:0,tests:0,testMin:0,errMin:0,langMin:0},units:[],lang:'',pool:[]}}
   return DAYS[key-1]}
+function weeklyCard(n){
+  if(n>todayDay())return '<section class="card"><h2>مرور هفتگی</h2><p class="mute">مرور سؤال‌ها در جمعه باز می‌شود.</p></section>';
+  const ids=weeklyQuestionIds(n), s=S.sess['weekly-'+n];
+  const added=s?.quiz&&ids.some(id=>!s.quiz.includes(id));
+  const label=s?.ended&&!added?'دیدن نتیجهٔ مرور':s?.init?'ادامهٔ مرور هفته':'شروع مرور هفته';
+  return `<section class="card"><h2>مرور همهٔ سؤال‌های هفته</h2><p class="mute">${ids.length?fa(ids.length)+' سؤال از شنبه تا پنجشنبه؛ درست و غلط، هر سؤال فقط یک بار.':'هنوز سؤال پاسخ‌داده‌شده‌ای برای این هفته ثبت نشده. بعد از تست‌های روزانه می‌توانی برگردی.'}</p><div class="row">${ids.length?`<button class="btn pri" data-weekly="${n}">${label}</button>`:''} <button class="btn sm" data-go="plan">برنامهٔ روزها</button></div></section>`;
+}
 function vDay(){
   const key=V.day,isDrill=typeof key!=='number';
   const day=dayMeta(key),sk=dayKey(key);
   if(!isDrill&&!day)return '<div class="card">این روز وجود ندارد.</div>';
-  if(!isDrill&&mockNumberForDay(key))return mockDayCard(getMock(mockNumberForDay(key)));
+  if(!isDrill&&mockNumberForDay(key))return mockDayCard(getMock(mockNumberForDay(key)))+weeklyCard(key);
+  const weekly=String(key).startsWith('weekly-');
+  if(weekly&&!S.sess[sk]?.init)return weeklyCard(+String(key).slice(7));
+  if(!isDrill&&day.fri&&!S.sess[sk]?.init)return weeklyCard(key);
   if(!isDrill&&!(S.sess[sk]&&S.sess[sk].init)){
     const np=pagesForDay(day).length;
     return `<header class="dayhead"><div class="row"><span class="lab">${esc(day.date)} | روز ${fa(key)} از ${fa(DAYS.length)}</span><span class="chip">${KIND[day.kind]}</span>${courseDots(day).map(c=>`<span class="chip ${KCLS[c]||''}"><i class="dot c"></i>${c}</span>`).join('')}${langChip(day)}</div>
@@ -1807,9 +1859,9 @@ function vDay(){
   else if(st==='fix')body=fixView(s,sk)
   else body=endView(s,sk,day,isDrill);
   if(!V.rev&&st!=='read')body=backBar(s,sk,st)+body;
-  const head=isDrill?`<h1>${key==='sprint'?'تست سریع':String(key).startsWith('repair-')?'تمرین ترمیم':s.lang?'تمرین زبان':'تمرین دفترچهٔ خطا'}</h1>`:`<div class="row"><span class="lab">${esc(day.date)} | روز ${fa(key)} از ${fa(DAYS.length)}</span><span class="chip">${KIND[day.kind]}</span>${courseDots(day).map(c=>`<span class="chip ${KCLS[c]||''}"><i class="dot c"></i>${c}</span>`).join('')}${langChip(day)}</div>
+  const head=isDrill?`<h1>${weekly?'مرور همهٔ سؤال‌های هفته':key==='sprint'?'تست سریع':String(key).startsWith('repair-')?'تمرین ترمیم':s.lang?'تمرین زبان':'تمرین دفترچهٔ خطا'}</h1>`:`<div class="row"><span class="lab">${esc(day.date)} | روز ${fa(key)} از ${fa(DAYS.length)}</span><span class="chip">${KIND[day.kind]}</span>${courseDots(day).map(c=>`<span class="chip ${KCLS[c]||''}"><i class="dot c"></i>${c}</span>`).join('')}${langChip(day)}</div>
    <div><h1>${esc(day.blocks[0].label)}</h1>${day.blocks.slice(1).map(x=>`<div class="mute" style="margin-top:4px;font-size:17px">+ ${esc(x.label)}</div>`).join('')}</div><div class="row" style="gap:6px">${quotaChips(day)}</div>`;
-  return `<header class="dayhead">${head}<ol class="ux-study-steps" aria-label="مراحل جلسه">${steps}</ol></header>${body}`;
+  return `<header class="dayhead">${head}<ol class="ux-study-steps" aria-label="مراحل جلسه">${steps}</ol></header>${!isDrill&&day.fri?weeklyCard(key):''}${body}`;
 }
 function backBar(s,sk,st){const b=[];
   if(s.gate&&s.gate.length)b.push('<button class="btn tiny" data-bk="read">مرور جزوهٔ امروز</button>');
@@ -1901,7 +1953,14 @@ function answerQ(choice){
   if(answered>0&&s.rev===ids[answered-1])return;
   const q=Q[ids[answered]];if(!q)return;
   s.pick=choice;s.rev=q.id;s.ans[q.id]=choice;
-  recordAnswer(q,choice===q.k,'quiz');save();render();
+  if(!String(V.day).startsWith('weekly-')){
+    recordAnswer(q,choice===q.k,'quiz');
+    if(typeof V.day!=='number'){
+      const today=todayIdx(), friday=DAYS.slice(Math.max(0,today-1)).find(d=>d.fri);
+      if(today>=1&&friday&&today<friday.n){const week=sess('extra-week-'+friday.n);week.quiz=week.quiz||[];if(!week.quiz.includes(q.id))week.quiz.push(q.id);}
+    }
+  }
+  save();render();
 }
 function qNext(){const sk=dayKey(V.day);const s=S.sess[sk];s.rev=null;s.pick=null;save();render();window.scrollTo(0,0)}
 function finishQuiz(s){
@@ -1977,11 +2036,11 @@ function endView(s,sk,day,isDrill){
   return `<section class="card" style="display:flex;flex-direction:column;gap:14px;align-items:flex-start">
    <div class="row" style="gap:18px">${ringSVG(sc.total?sc.right/sc.total:1,92,sc.total?fa(pct)+'٪':'✓',9)}<div><h2>${s.ended?'این روز بسته شده':'آزمون و رفع اشکال تمام شد'}</h2><div class="mute">درست <b class="num">${fa(sc.right)}</b> از <b class="num">${fa(sc.total)}</b> سؤال${s.wrong&&s.wrong.length?` | بعد از جزوه ${fa(s.retestRight||0)} از ${fa(s.wrong.length)} غلط را درست زدی`:''}</div></div></div>
    ${day.n===57?'<button class="btn sm" data-go="saved">دیدن نشان‌ها</button>':''}
-   <div class="row">${s.ended?`<button class="btn pri" data-go="${isDrill?(V.day==='sprint'?'home':String(V.day).startsWith('repair-')?'coach':'notes'):(day.n<DAYS.length?'day-'+(day.n+1):'home')}">${isDrill?(V.day==='sprint'?'خانه':String(V.day).startsWith('repair-')?'بازگشت به کوچینگ':'بازگشت به دفترچه'):'روز بعد'}</button>`:`<button class="btn pri" data-endday="1">${isDrill?'پایان تمرین':'پایان روز '+fa(day.n)}</button>`}<button class="btn" data-go="home">خانه</button></div>
+   <div class="row">${s.ended?`<button class="btn pri" data-go="${isDrill?((V.day==='sprint'||String(V.day).startsWith('weekly-'))?'home':String(V.day).startsWith('repair-')?'coach':'notes'):(day.n<DAYS.length?'day-'+(day.n+1):'home')}">${isDrill?((V.day==='sprint'||String(V.day).startsWith('weekly-'))?'خانه':String(V.day).startsWith('repair-')?'بازگشت به کوچینگ':'بازگشت به دفترچه'):'روز بعد'}</button>`:`<button class="btn pri" data-endday="1">${isDrill?'پایان تمرین':'پایان روز '+fa(day.n)}</button>`}<button class="btn" data-go="home">خانه</button></div>
   </section>`}
 function endDay(){
   const key=V.day,sk=dayKey(key);const s=S.sess[sk];if(!s||s.ended)return;s.ended=Date.now();
-  S.hist.push({k:sk,d:key,t:Date.now(),r:s.score?s.score.right:0,n:s.score?s.score.total:0});save();toast('ثبت شد');render();window.scrollTo(0,0)}
+  if(!String(key).startsWith('weekly-'))S.hist.push({k:sk,d:key,t:Date.now(),r:s.score?s.score.right:0,n:s.score?s.score.total:0});save();toast('ثبت شد');render();window.scrollTo(0,0)}
 function startDrill(){
   let ids=dueIds().filter(id=>!reservedMock(id));if(ids.length<5)ids=wrongIds().filter(id=>!reservedMock(id));
   ids=ids.sort((a,b)=>S.qs[a].due-S.qs[b].due).slice(0,5);
@@ -2223,7 +2282,7 @@ function startQTimer(){ if(QT)clearInterval(QT);const el=document.getElementById
   const f=()=>{const t0=+el.dataset.t0,m=+el.dataset.min;const left=Math.round(m*60-(Date.now()-t0)/1000);const a=Math.abs(left);el.textContent=(left<0?'-':'')+fa(String(Math.floor(a/60)).padStart(2,'0'))+':'+fa(String(a%60).padStart(2,'0'));el.classList.toggle('low',left<300)};
   f();QT=setInterval(()=>{if(!document.getElementById('qtimer')){clearInterval(QT);return}f()},1000)}
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-repairmock],[data-mocklaunch],[data-mockjump],[data-mockmark],[data-mockanswer],[data-mocksubmit],[data-mockerror],[data-mockics],[data-togglefigures],[data-figurefilter],[data-zoomfig],[data-closefig],[data-reviewday],[data-back],[data-coursefilter],[data-jumptopic],[data-sprint],[data-skipread],[data-pacedfix],[data-fullread],[data-mark],[data-markread],[data-lessonpage],[data-caseclock],[data-casescore],[data-cloudaction],[data-tts],[data-fs],[data-go],[data-startday],[data-drill],[data-langdrill],[data-openlang],[data-next],[data-rv],[data-rv0],[data-bk],[data-pg],[data-opt],[data-qnext],[data-fixgo],[data-ropt],[data-rnext],[data-endday],[data-openunit],[data-libpg],[data-copybk],[data-restore],[data-reset],[data-fontclear]');
+  const t=e.target.closest('[data-repairmock],[data-mocklaunch],[data-mockjump],[data-mockmark],[data-mockanswer],[data-mocksubmit],[data-mockerror],[data-mockics],[data-togglefigures],[data-figurefilter],[data-zoomfig],[data-closefig],[data-weekly],[data-reviewday],[data-back],[data-coursefilter],[data-jumptopic],[data-sprint],[data-skipread],[data-pacedfix],[data-fullread],[data-mark],[data-markread],[data-lessonpage],[data-caseclock],[data-casescore],[data-cloudaction],[data-tts],[data-fs],[data-go],[data-startday],[data-drill],[data-langdrill],[data-openlang],[data-next],[data-rv],[data-rv0],[data-bk],[data-pg],[data-opt],[data-qnext],[data-fixgo],[data-ropt],[data-rnext],[data-endday],[data-openunit],[data-libpg],[data-copybk],[data-restore],[data-reset],[data-fontclear]');
   if(!t)return;
   const d=t.dataset;
   if(handleMockAction(d,t))return;
@@ -2240,6 +2299,7 @@ document.addEventListener('click',e=>{
   }
   if(d.cloudaction){cloudAction(d.cloudaction);return}
   if(d.fs){FS=Math.max(15,Math.min(26,FS+(+d.fs)*1.5));document.documentElement.style.setProperty('--fs',FS+'px');try{localStorage.setItem(KEY+'-fs',FS)}catch(x){}return}
+  if(d.weekly){const n=+d.weekly;if(startWeeklyReview(n))go('day-weekly-'+n);else toast('هنوز تستی برای مرور این هفته نیست.');return;}
   if(d.reviewday){
     const k=+d.reviewday;
     if(DAYS[k-1]?.fri){startSession(dayKey(k),DAYS[k-1],{reviewOnly:true});go('day-'+k);}
