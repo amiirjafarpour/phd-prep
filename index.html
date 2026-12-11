@@ -500,6 +500,34 @@ body:has(.lockbar) main{padding-block-end:74px}
 .day-notes-download.btn{text-decoration:none;display:inline-flex;align-items:center;gap:8px;min-height:44px}
 .day-notes-download bdi{font-size:.77em;letter-spacing:.04em}
 </style>
+<script id="theme-init">try{if(localStorage.getItem("filimo-phd-1405-v4c-theme")==="light")document.documentElement.dataset.studyTheme="light";}catch{}</script>
+
+<style id="study-light-theme">
+:root[data-study-theme="light"]{
+  color-scheme:light;
+  --bg:#f4f2ee;--bg2:#faf8f4;--surface:#fff;--surface2:#f3f0e9;--surface3:#eae5da;--line:#d6d0c3;--line2:#bfb6a5;
+  --fg:#251f18;--mute:#5f574c;--dim:#625b50;
+  --gold:#785006;--gold2:#805513;--gold-ink:#211707;--gold-soft:#fff1cf;--gold-line:#cead67;
+  --good:#08603d;--good-soft:#e3f5e9;--bad:#9d2a35;--bad-soft:#fbe9e9;--warn:#7c4904;
+  --c-sta:#24588d;--c-org:#683f99;--c-isl:#166347;--c-mkt:#922f25;--c-str:#156675;--c-lang:#703d86;
+  --ice1:#225b8e;--ice2:#2e659e;--ice3:#294d78;--sea:#e8f2f9;
+}
+:root[data-study-theme="light"] body{background-image:none}
+:root[data-study-theme="light"] .top,:root[data-study-theme="light"] .nav,:root[data-study-theme="light"] .ux-readerbar{background:#fffaf0}
+:root[data-study-theme="light"] .nb{color:var(--mute)}
+:root[data-study-theme="light"] .nb[aria-current="page"]{color:var(--gold)}
+:root[data-study-theme="light"] .ux-today{background:linear-gradient(155deg,#fff1d2,#fff 62%);border-color:#d6b777;box-shadow:0 10px 24px #4c370511}
+:root[data-study-theme="light"] .ux-budget>div{background:#fffaf1;border-color:#e4d6be}
+:root[data-study-theme="light"] .ux-libfinder input,:root[data-study-theme="light"] .mock-passage,:root[data-study-theme="light"] .mock-fixed{background:var(--surface2)}
+:root[data-study-theme="light"] .mock-grid .pg.ok:not(.cur){background:#e5edf6;border-color:#6b879f}
+:root[data-study-theme="light"] .lesson tbody tr:nth-child(even){background:#f5f2eb}
+:root[data-study-theme="light"] .lockbar,:root[data-study-theme="light"] body.focus .rhead{background:#fff9ed;box-shadow:0 6px 22px #4b3b2724}
+:root[data-study-theme="light"] .btn.pri,:root[data-study-theme="light"] .tplay{background:linear-gradient(#ffdc92,#f4ba4a);border-color:#b3812a;box-shadow:0 4px 14px #9a671b22;color:#211707}
+:root[data-study-theme="light"] .opt.right .k,:root[data-study-theme="light"] .exl,:root[data-study-theme="light"] .lesson table.cmp th,:root[data-study-theme="light"] .lesson ol.steps>li::before{color:#fff}
+:root[data-study-theme="light"] .lesson .chk{color:var(--bad);border-color:var(--bad)}
+:root[data-study-theme="light"] .ux-thu:not(.done){border-color:#8aa6bc}
+:root[data-study-theme="light"] .ux-fri:not(.done){border-color:#bd9857}
+</style>
 </head><body>
 <a class="ux-skip" href="#app" data-skipapp="1">رفتن به محتوای اصلی</a>
 <header class="top"><div class="top-in">
@@ -2374,9 +2402,22 @@ function vIce(){
     ${sec('tip','i1','نصف سؤال‌های درس از همین‌هاست')}${sec('mid','i2','سی درصد بعدی')}${sec('deep','i3','باقی؛ رتبه‌ساز')}</section>`}).join('');
   return `<section class="card"><h2>کوه یخ درس‌ها</h2><p class="mute">هر درس را به سه لایه تقسیم کردم، بر اساس تعداد سؤال‌های واقعی ۱۴۰۰ تا ۱۴۰۵. نوک یعنی مباحثی که با هم حدود نصف سؤال‌های آن درس را می‌سازند. اول نوک را محکم کن، بعد بدنه، بعد عمق. روی هر مبحث بزنی نقشه و جزوه‌اش باز می‌شود.</p></section>${cards}`}
 /* ---------- SETTINGS ---------- */
+function themeIsLight(){return document.documentElement.dataset.studyTheme==='light';}
+function applyStudyTheme(light){
+  document.documentElement.dataset.studyTheme=light?'light':'dark';
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content',light?'#fffaf0':'#101014');
+}
+function toggleStudyTheme(button){
+  const light=!themeIsLight();applyStudyTheme(light);
+  try{localStorage.setItem(KEY+'-theme',light?'light':'dark');}catch{}
+  button.setAttribute('aria-checked',String(light));
+  const status=document.getElementById('themeState');
+  if(status)status.textContent=light?'روشن':'تیره';
+}
+applyStudyTheme(themeIsLight());
 function vSet(){
   const fontSaved=(()=>{try{return !!localStorage.getItem(KEY+'-font')}catch(e){return false}})();
-  return `<section class="card"><h2>فونت فیلیمو</h2><p class="mute small">فایل فونت را یک بار انتخاب کن (ttf, otf, woff, woff2). در همین مرورگر ذخیره می‌شود و روی کل برنامه اعمال می‌شود. تا آن موقع فونت وزیرمتن نشان داده می‌شود.</p>
+  return `<section class="card" aria-labelledby="themeTitle"><h2 id="themeTitle">ظاهر برنامه</h2><div class="row"><button type="button" class="btn" role="switch" aria-label="تم روشن" aria-checked="${themeIsLight()}" data-study-theme-toggle="1">تم روشن</button><span class="chip" id="themeState" aria-live="polite">${themeIsLight()?'روشن':'تیره'}</span></div></section><section class="card"><h2>فونت فیلیمو</h2><p class="mute small">فایل فونت را یک بار انتخاب کن (ttf, otf, woff, woff2). در همین مرورگر ذخیره می‌شود و روی کل برنامه اعمال می‌شود. تا آن موقع فونت وزیرمتن نشان داده می‌شود.</p>
    <div class="row"><label class="btn" for="fontFile" style="cursor:pointer">انتخاب فایل فونت</label><input type="file" id="fontFile" accept=".ttf,.otf,.woff,.woff2" style="position:absolute;opacity:0;width:1px;height:1px"><span class="chip">${fontSaved?'فونت ذخیره شده':'فونتی انتخاب نشده'}</span>${fontSaved?'<button class="btn sm" data-fontclear="1">حذف فونت</button>':''}</div></section>
   <section class="card"><h2>پشتیبان پیشرفت</h2><p class="mute small">پیشرفت روی همین مرورگر هم ذخیره می‌شود. برای نسخهٔ دستی یا انتقال به دستگاه دیگر، متن زیر را کپی کن و جایی نگه دار. برای بازگردانی، متن را در کادر بگذار.</p>
    <div class="flag" id="cloudSt">${cloudText()}</div><div id="cloudActions" class="row" style="margin:8px 0">
@@ -2424,10 +2465,11 @@ function startQTimer(){ if(QT)clearInterval(QT);const el=document.getElementById
   const f=()=>{const t0=+el.dataset.t0,m=+el.dataset.min;const left=Math.round(m*60-(Date.now()-t0)/1000);const a=Math.abs(left);el.textContent=(left<0?'-':'')+fa(String(Math.floor(a/60)).padStart(2,'0'))+':'+fa(String(a%60).padStart(2,'0'));el.classList.toggle('low',left<300)};
   f();QT=setInterval(()=>{if(!document.getElementById('qtimer')){clearInterval(QT);return}f()},1000)}
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-repairmock],[data-mocklaunch],[data-mockjump],[data-mockmark],[data-mockanswer],[data-mocksubmit],[data-mockerror],[data-mockics],[data-togglefigures],[data-figurefilter],[data-zoomfig],[data-closefig],[data-weekly],[data-reviewday],[data-back],[data-coursefilter],[data-jumptopic],[data-sprint],[data-adaptive],[data-skipread],[data-pacedfix],[data-fullread],[data-mark],[data-markread],[data-lessonpage],[data-caseclock],[data-casescore],[data-cloudaction],[data-tts],[data-fs],[data-go],[data-startday],[data-drill],[data-langdrill],[data-openlang],[data-next],[data-rv],[data-rv0],[data-bk],[data-pg],[data-opt],[data-qprev],[data-qnext],[data-fixgo],[data-ropt],[data-rprev],[data-rnext],[data-endday],[data-openunit],[data-libpg],[data-copybk],[data-restore],[data-reset],[data-fontclear]');
+  const t=e.target.closest('[data-repairmock],[data-mocklaunch],[data-mockjump],[data-mockmark],[data-mockanswer],[data-mocksubmit],[data-mockerror],[data-mockics],[data-study-theme-toggle],[data-togglefigures],[data-figurefilter],[data-zoomfig],[data-closefig],[data-weekly],[data-reviewday],[data-back],[data-coursefilter],[data-jumptopic],[data-sprint],[data-adaptive],[data-skipread],[data-pacedfix],[data-fullread],[data-mark],[data-markread],[data-lessonpage],[data-caseclock],[data-casescore],[data-cloudaction],[data-tts],[data-fs],[data-go],[data-startday],[data-drill],[data-langdrill],[data-openlang],[data-next],[data-rv],[data-rv0],[data-bk],[data-pg],[data-opt],[data-qprev],[data-qnext],[data-fixgo],[data-ropt],[data-rprev],[data-rnext],[data-endday],[data-openunit],[data-libpg],[data-copybk],[data-restore],[data-reset],[data-fontclear]');
   if(!t)return;
   const d=t.dataset;
   if(handleMockAction(d,t))return;
+  if(d.studyThemeToggle){toggleStudyTheme(t);return;}
   if(d.back){goBack();return;}
   if(d.figurefilter){GALLERY.course=d.figurefilter;filterGallery();return;}
   if(d.togglefigures){toggleVisibleFigures(t);return;}
