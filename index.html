@@ -619,7 +619,7 @@ function withMaps(pages){const out=[],seen={};pages.forEach(p=>{const pg=PG[p];i
 /* ---------- state ---------- */
 let S = load();
 function blank() {
-  return {sess:{}, qs:{}, lang:{}, hist:[], lib:{}, marks:{}, interview:{}, mocks:{}, coachChecks:{}, tts:{rate:1}};
+  return {sess:{}, qs:{}, lang:{}, hist:[], lib:{}, marks:{}, interview:{}, mocks:{}, coachChecks:{}, lastChoices:{}, tts:{rate:1}};
 }
 function normalize(o) {
   if (!o || typeof o !== 'object' || Array.isArray(o)) throw new Error('Invalid progress');
@@ -1026,7 +1026,7 @@ function mockQuestion(m,a,phase){
     </div></details>
     ${mockPassage(q)}
     <div class="qtext" dir="auto" ${q.c==='زبان'?'lang="en"':''}>${rich(q.x)}</div>
-    <div class="opts">${q.o.map((o,j)=>`<button class="opt mock-option" data-mockanswer="${j+1}" aria-pressed="${a.answers[id]===j+1}"><span class="k">${CHOICE[j]}</span><span class="grow" dir="auto">${rich(o)}</span></button>`).join('')}</div>
+    <div class="opts">${shownOptions(q,a,a.answers[id]).map((opt,j)=>`<button class="opt mock-option" data-mockanswer="${opt}" aria-pressed="${a.answers[id]===opt}"><span class="k">${CHOICE[j]}</span><span class="grow" dir="auto">${rich(q.o[opt-1])}</span></button>`).join('')}</div>
     <div class="row mock-actions"><button class="btn" data-mockjump="${i-1}" ${i===0?'disabled':''}>سؤال قبل</button><button class="btn" data-mockmark="1" aria-pressed="${!!a.marks[id]}">${a.marks[id]?'★ نشان‌دار':'☆ بعداً مرور'}</button><button class="btn" data-mockanswer="0" ${a.answers[id]===undefined?'disabled':''}>سفید گذاشتن</button><button class="btn pri" data-mockjump="${i+1}" ${i+1===ids.length?'disabled':''}>سؤال بعد ←</button></div>
     <div class="row"><span class="small mute grow">${phase==='language'?'دفترچهٔ زبان سر زمان بسته می‌شه.':'می‌تونی تا پایان زمان به سؤال‌های همین دفترچه برگردی.'}</span>${phase==='specialty'?'<button class="btn sm" data-mocksubmit="1">تحویل آزمون</button>':''}</div>
   </section>`;
@@ -1091,7 +1091,7 @@ function mockErrorCard(id,a){
   return `<details class="study-fold" data-mock-review="${id}"><summary>${q.c} · ${esc(code)} · ${state}${type?' · '+ERROR_TAGS[type]:''}</summary>
     ${mockPassage(q)}
     <p dir="auto">${rich(q.x)}</p>
-    <p class="small">انتخاب تو: ${pick?CHOICE[pick-1]:'سفید'} · پاسخ درست: ${CHOICE[q.k-1]} — <bdi>${esc(q.o[q.k-1])}</bdi></p>
+    <p class="small">انتخاب تو:  ${pick?optionLabel(q,a,pick):'سفید'} · پاسخ درست: ${optionLabel(q,a,q.k)} — <bdi>${esc(q.o[q.k-1])}</bdi></p>
     <div class="expl" dir="auto">${rich(q.an||'')}</div><div class="row mock-tags">
       ${pick===q.k?'':Object.entries(ERROR_TAGS).map(([k,v])=>`<button class="btn sm" data-mockerror="${id}|${k}" aria-pressed="${type===k}">${v}</button>`).join('')}
       ${q.pg?.[0]?`<button class="btn sm" data-lessonpage="${q.pg[0]}">جزوهٔ مرتبط</button>`:''}</div></details>`;
@@ -1188,7 +1188,7 @@ function handleMockAction(d,t){
   if(d.mockanswer!==undefined){
     const option=+d.mockanswer;
     if(Number.isInteger(option)&&option>=0&&option<=4){
-      if(option===0)delete a.answers[id];else a.answers[id]=option;
+      if(option===0)delete a.answers[id];else {a.answers[id]=option;rememberChoices(Q[id],a);}
       save();render();
     }
     return true;
@@ -1254,16 +1254,25 @@ function pagesForDay(day) {
     return true;
   }).slice(0,4);
 }
-function weeklyQuestionIds(friday) {
-  const ids = new Set();
-  // Program weeks run from Saturday through Thursday; Friday review is separate.
-  for (let n=Math.max(1,friday-6); n<friday; n++) {
-    const s=S.sess[dayKey(n)];
-    for (const id of s?.quiz||[]) if (Q[id] && Number.isInteger(s.ans?.[id])) ids.add(id);
+function weeklyQuestions(friday) {
+  const items=new Map();
+  for(let n=Math.max(1,friday-6);n<friday;n++){
+    const day=DAYS[n-1],s=S.sess[dayKey(n)];
+    const ids=s?.quiz?.length?s.quiz:pickPlanQuiz(day,rng(n*7919+13),day.read,new Set(items.keys()));
+    for(const id of ids){
+      if(!Q[id])continue;
+      const answered=Number.isInteger(s?.ans?.[id]);
+      if(answered||!items.has(id))items.set(id,answered?(s.ans[id]===Q[id].k?'right':'wrong'):'blank');
+    }
   }
-  for (const id of S.sess['extra-week-'+friday]?.quiz||[]) if (Q[id]) ids.add(id);
-  return [...ids];
+  const extra=S.sess['extra-week-'+friday];
+  for(const id of extra?.quiz||[])if(Q[id]){
+    if(Number.isInteger(extra.ans?.[id]))items.set(id,extra.ans[id]===Q[id].k?'right':'wrong');
+    else if(!items.has(id)||items.get(id)==='blank')items.set(id,'answered');
+  }
+  return items;
 }
+function weeklyQuestionIds(friday){return [...weeklyQuestions(friday).keys()];}
 function startWeeklyReview(friday) {
   if (!DAYS[friday-1]?.fri || friday>todayDay()) return false;
   const key='weekly-'+friday, ids=weeklyQuestionIds(friday);
@@ -1283,7 +1292,7 @@ function startWeeklyReview(friday) {
   }
   return true;
 }
-function pickPlanQuiz(day,r,pages) {
+function pickPlanQuiz(day,r,pages,exclude=new Set()) {
   const n=day.quota.tests;
   if (!n) return [];
   if (day.kind==='sim') {
@@ -1309,7 +1318,7 @@ function pickPlanQuiz(day,r,pages) {
       review:due.has(q.id)&&stat.last<reviewClock()};
   }).sort((a,b)=>b.score-a.score);
   function mix(pool, count, relevant) {
-    const fresh=pool.filter(x=>!x.seen&&relevant(x));
+    const fresh=pool.filter(x=>!x.seen&&!exclude.has(x.id)&&relevant(x));
     const review=pool.filter(x=>x.review);
     const old=review.slice(0,Math.floor(count/5));
     return [...fresh.slice(0,count-old.length),...old].map(x=>x.id);
@@ -1824,10 +1833,11 @@ function dayMeta(key){
   return DAYS[key-1]}
 function weeklyCard(n){
   if(n>todayDay())return '<section class="card"><h2>مرور هفتگی</h2><p class="mute">مرور سؤال‌ها در جمعه باز می‌شود.</p></section>';
-  const ids=weeklyQuestionIds(n), s=S.sess['weekly-'+n];
+  const items=weeklyQuestions(n), ids=[...items.keys()], s=S.sess['weekly-'+n];
+  const blankCount=[...items.values()].filter(x=>x==='blank').length;
   const added=s?.quiz&&ids.some(id=>!s.quiz.includes(id));
   const label=s?.ended&&!added?'دیدن نتیجهٔ مرور':s?.init?'ادامهٔ مرور هفته':'شروع مرور هفته';
-  return `<section class="card"><h2>مرور همهٔ سؤال‌های هفته</h2><p class="mute">${ids.length?fa(ids.length)+' سؤال از شنبه تا پنجشنبه؛ درست و غلط، هر سؤال فقط یک بار.':'هنوز سؤال پاسخ‌داده‌شده‌ای برای این هفته ثبت نشده. بعد از تست‌های روزانه می‌توانی برگردی.'}</p><div class="row">${ids.length?`<button class="btn pri" data-weekly="${n}">${label}</button>`:''} <button class="btn sm" data-go="plan">برنامهٔ روزها</button></div></section>`;
+  return `<section class="card"><h2>مرور همهٔ سؤال‌های هفته</h2><p class="mute">${ids.length?fa(ids.length)+' سؤال از برنامهٔ هفته · '+fa(blankCount)+' بی‌جواب · هر سؤال یک‌بار.':'هنوز سؤالی در برنامهٔ این هفته نیست.'}</p><div class="row">${ids.length?`<button class="btn pri" data-weekly="${n}">${label}</button>`:''} <button class="btn sm" data-go="plan">برنامهٔ روزها</button></div></section>`;
 }
 function vDay(){
   const key=V.day,isDrill=typeof key!=='number';
@@ -1923,6 +1933,34 @@ function readerNext(){
 function readerGo(j){const sk=RD.sk,tag=RD.tag;const s=S.sess[sk];const pages=tag==='read'?s.gate:(s.fixPages||[]);const r=s.rd[tag];if(j<=r.i||r.done[pages[j-1]]){r.i=j;save();render();window.scrollTo(0,0)}}
 /* ---------- QUIZ ---------- */
 function timerHTML(day,s){ if(!day.quota.testMin)return ''; return `<span class="chip">زمان پیشنهادی <b class="timer num" id="qtimer" data-t0="${s.qt0||0}" data-min="${day.quota.testMin}">…</b></span>`}
+function canonicalOptions(q){return q.o.map((_,i)=>i+1);}
+function shownOptions(q,attempt,previousAnswer,repeat=false){
+  const original=canonicalOptions(q), entry=attempt.optionOrders?.[q.id];
+  if(Array.isArray(entry)&&entry.length===original.length&&new Set(entry).size===original.length&&entry.every(i=>original.includes(i)))return entry;
+  // Saved answers from earlier releases used the printed order.
+  if(previousAnswer!==undefined||q.f||original.length<2)return original;
+  if(!repeat&&!S.qs[q.id]?.att&&!S.lastChoices?.[q.id])return original;
+  const previous=S.lastChoices?.[q.id]||original;
+  const pool=shuffle(original,Math.random);
+  const old=previous.indexOf(q.k), pos=pool.indexOf(q.k);
+  if(old>=0&&old===pos){
+    let target=Math.floor(Math.random()*(pool.length-1));
+    if(target>=pos)target++;
+    [pool[pos],pool[target]]=[pool[target],pool[pos]];
+  }
+  (attempt.optionOrders ||= {})[q.id]=pool;
+  save();
+  return pool;
+}
+function rememberChoices(q,attempt){
+  (S.lastChoices ||= {})[q.id]=(attempt.optionOrders?.[q.id]||canonicalOptions(q)).slice();
+}
+function optionLabel(q,attempt,canonical){
+  return CHOICE[(attempt.optionOrders?.[q.id]||canonicalOptions(q)).indexOf(canonical)]||'—';
+}
+function originalOrderHint(attempt,q){
+  return attempt.optionOrders?.[q.id]?'<p class="mute small">شمارهٔ گزینه‌ها در متن تحلیل بر اساس ترتیب دفترچهٔ اصلی است.</p>':'';
+}
 function quizView(s,sk,day){
   const ids=s.quiz||[];s.ans=s.ans||{};
   if(!s.qt0){s.qt0=Date.now();save()}
@@ -1931,33 +1969,38 @@ function quizView(s,sk,day){
   if(answered===ids.length&&!rv){finishQuiz(s);return fixView(s,sk)}
   const idx=rv?answered-1:answered;const q=Q[ids[idx]];
   const rev=rv;
+  const weekly=String(V.day).startsWith('weekly-');
+  const prior=weekly?weeklyQuestions(+String(V.day).slice(7)).get(q.id):null;
+  const weeklyLabels={right:'قبلاً درست',wrong:'قبلاً غلط',blank:'قبلاً بی‌جواب',answered:'قبلاً پاسخ داده شده'};
   const myAns=s.ans[q.id];
-  const optsH=q.o.map((o,i)=>{ let c='';const picked=rev&&s.pick===i+1;
-    if(rev&&!s.exam){ if(i+1===q.k&&!q.f)c='right'; else if(picked&&!q.f)c='wrong'; else if(picked&&q.f)c='wrong'; }
-    return `<button class="opt ${c}" data-opt="${i+1}" ${rev?'disabled':''}><span class="k">${CHOICE[i]}</span><span class="grow" dir="auto">${rich(o)}</span></button>`}).join('');
+  const order=shownOptions(q,s,myAns,String(V.day).startsWith('weekly-'));
+  const optsH=order.map((opt,i)=>{ const o=q.o[opt-1];let c='';const picked=rev&&s.pick===opt;
+    if(rev&&!s.exam){ if(opt===q.k&&!q.f)c='right'; else if(picked)c='wrong'; }
+    return `<button class="opt ${c}" data-opt="${opt}" ${rev?'disabled':''}><span class="k">${CHOICE[i]}</span><span class="grow" dir="auto">${rich(o)}</span></button>`}).join('');
   let after='';
   if(rev&&s.exam){
     after=`<div class="row"><button class="btn pri" data-qnext="1">${idx===ids.length-1?'دیدن نتیجه':'سؤال بعدی'}</button></div>`;
   } else if(rev){
     const ok=s.pick===q.k;
-    after=`${q.f?`<div class="flag"><b>کلید این سؤال مشکوک است.</b> کلید رسمی سنجش گزینهٔ ${CHOICE[q.k-1]} است، ولی حل مستقل گزینهٔ ${esc(q.ind||'؟')} می‌دهد. این سؤال در نمرهٔ تو حساب نمی‌شود و جزوه‌اش اجباری نیست؛ تحلیل را بخوان و خودت قضاوت کن.</div>`:`<div class="verdict ${ok?'ok':'no'}">${ok?'✓ درست':'✕ غلط'}${ok?'':`<span class="mute small" style="font-weight:500">پاسخ درست: گزینهٔ ${CHOICE[q.k-1]}</span>`}</div>`}
-      <div class="expl" dir="auto">${rich(q.an||'تحلیلی ثبت نشده.')}</div>
+    after=`${q.f?`<div class="flag"><b>کلید این سؤال مشکوک است.</b> کلید رسمی سنجش گزینهٔ ${CHOICE[q.k-1]} است، ولی حل مستقل گزینهٔ ${esc(q.ind||'؟')} می‌دهد. این سؤال در نمرهٔ تو حساب نمی‌شود و جزوه‌اش اجباری نیست؛ تحلیل را بخوان و خودت قضاوت کن.</div>`:`<div class="verdict ${ok?'ok':'no'}">${ok?'✓ درست':'✕ غلط'}${ok?'':`<span class="mute small" style="font-weight:500">پاسخ درست: گزینهٔ ${optionLabel(q,s,q.k)}</span>`}</div>`}
+      ${originalOrderHint(s,q)}<div class="expl" dir="auto">${rich(q.an||'تحلیلی ثبت نشده.')}</div>
       <div class="row"><button class="btn pri" data-qnext="1">${idx===ids.length-1?'پایان آزمون':'سؤال بعدی'}</button></div>`;
   }
-  return `<section class="card q qcard ${KCLS[q.c]||''}"><div class="row"><span class="lab">سؤال ${fa(idx+1)} از ${fa(ids.length)}</span><span class="tag ${KCLS[q.c]||''}">${q.c}</span><span class="chip">${fa(q.y)} | سؤال ${fa(q.n)}</span><span class="grow"></span>${timerHTML(day,s)}</div>
+  return `<section class="card q qcard ${KCLS[q.c]||''}"><div class="row"><span class="lab">سؤال ${fa(idx+1)} از ${fa(ids.length)}</span>${prior?`<span class="chip">پاسخ هفته: ${weeklyLabels[prior]}</span>`:''}<span class="tag ${KCLS[q.c]||''}">${q.c}</span><span class="chip">${fa(q.y)} | سؤال ${fa(q.n)}</span><span class="grow"></span>${timerHTML(day,s)}</div>
    <div class="pbar"><i style="width:${Math.round(idx/ids.length*100)}%"></i></div>
    ${mockPassage(q)}<div class="qtext" dir="auto">${rich(q.x)}</div><div class="opts">${optsH}</div>${after}</section>`;
 }
 function answerQ(choice){
   const sk=dayKey(V.day);const s=S.sess[sk];const ids=s.quiz;const answered=ids.filter(id=>s.ans[id]!==undefined).length;
   if(answered>0&&s.rev===ids[answered-1])return;
-  const q=Q[ids[answered]];if(!q)return;
+  const q=Q[ids[answered]];if(!q||!canonicalOptions(q).includes(choice))return;
+  rememberChoices(q,s);
   s.pick=choice;s.rev=q.id;s.ans[q.id]=choice;
   if(!String(V.day).startsWith('weekly-')){
     recordAnswer(q,choice===q.k,'quiz');
     if(typeof V.day!=='number'){
       const today=todayIdx(), friday=DAYS.slice(Math.max(0,today-1)).find(d=>d.fri);
-      if(today>=1&&friday&&today<friday.n){const week=sess('extra-week-'+friday.n);week.quiz=week.quiz||[];if(!week.quiz.includes(q.id))week.quiz.push(q.id);}
+      if(today>=1&&friday&&today<friday.n){const week=sess('extra-week-'+friday.n);week.quiz=week.quiz||[];if(!week.quiz.includes(q.id))week.quiz.push(q.id);(week.ans ||= {})[q.id]=choice;}
     }
   }
   save();render();
@@ -1990,7 +2033,8 @@ function pacedFix(s){
     const q=Q[id],p=q.pg?.[0];
     return `<details class="study-fold"><summary>${esc(q.tp||q.c)} · ${fa(q.y)}</summary>
       <p dir="auto">${rich(q.x)}</p>
-      <p class="small">پاسخ تو ${CHOICE[s.ans[id]-1]} · پاسخ درست ${CHOICE[q.k-1]}</p>
+      <p class="small">پاسخ تو ${optionLabel(q,s,s.ans[id])} · پاسخ درست ${optionLabel(q,s,q.k)} — <bdi>${esc(q.o[q.k-1])}</bdi></p>
+      ${originalOrderHint(s,q)}
       <div class="expl" dir="auto">${rich(q.an||'')}</div>
       ${p&&PG[p]?`<button class="btn sm" data-lessonpage="${p}">جزوهٔ مرتبط</button>`:''}</details>`;
   };
@@ -2004,7 +2048,7 @@ function fixView(s,sk){
   const w=s.wrong;
   if(s.fixPhase==='review'){
     return `<section class="card"><div class="row"><h2 class="grow">${fa(w.length)} سؤال غلط</h2><span class="chip">نتیجه <b class="num">${fa(s.score.right)}/${fa(s.score.total)}</b></span></div><p class="mute">هر کدام را با پاسخ درست ببین. بعد جزوهٔ مربوط به همین سؤال‌ها اجباری است و در آخر دوباره از تو تست می‌گیرم.</p></section>
-    <div class="list">${w.map(id=>{const q=Q[id];return `<div class="card q"><div class="row"><span class="tag ${KCLS[q.c]||''}">${q.c}</span><span class="chip">${fa(q.y)} | سؤال ${fa(q.n)}</span><span class="chip">${esc(q.tp)}</span></div><div class="qtext" dir="auto" style="font-size:16.5px">${rich(q.x)}</div><div class="row small"><span style="color:var(--bad)">پاسخ تو: ${CHOICE[s.ans[id]-1]}</span><span style="color:var(--good)">پاسخ درست: ${CHOICE[q.k-1]}</span><span class="mute" dir="auto">${rich(q.o[q.k-1])}</span></div><div class="expl" dir="auto" style="font-size:14.5px">${rich(q.an)}</div></div>`}).join('')}</div>
+    <div class="list">${w.map(id=>{const q=Q[id];return `<div class="card q"><div class="row"><span class="tag ${KCLS[q.c]||''}">${q.c}</span><span class="chip">${fa(q.y)} | سؤال ${fa(q.n)}</span><span class="chip">${esc(q.tp)}</span></div><div class="qtext" dir="auto" style="font-size:16.5px">${rich(q.x)}</div><div class="row small"><span style="color:var(--bad)">پاسخ تو: ${optionLabel(q,s,s.ans[id])}</span><span style="color:var(--good)">پاسخ درست: ${optionLabel(q,s,q.k)}</span><span class="mute" dir="auto">${rich(q.o[q.k-1])}</span></div><div class="expl" dir="auto" style="font-size:14.5px">${rich(q.an)}</div></div>`}).join('')}</div>
     <div class="row"><button class="btn pri" data-fixgo="read">رفتن به جزوهٔ اجباری (${fa(s.fixPages.length)} صفحه)</button></div>`;
   }
   if(s.fixPhase==='read'){
@@ -2016,17 +2060,18 @@ function fixView(s,sk){
     const rt=s.rt;const ids=w;const i=rt.i;
     if(i>=ids.length){finishFix(s);return fixView(s,sk)}
     const q=Q[ids[i]];const rev=rt.rev;
-    const optsH=q.o.map((o,j)=>{let c='';if(rev){if(j+1===q.k)c='right';else if(rt.pick===j+1)c='wrong'}
-      return `<button class="opt ${c}" data-ropt="${j+1}" ${rev?'disabled':''}><span class="k">${CHOICE[j]}</span><span class="grow" dir="auto">${rich(o)}</span></button>`}).join('');
+    const order=shownOptions(q,rt,rt.ans?.[q.id],true);
+    const optsH=order.map((opt,j)=>{const o=q.o[opt-1];let c='';if(rev){if(opt===q.k)c='right';else if(rt.pick===opt)c='wrong'}
+      return `<button class="opt ${c}" data-ropt="${opt}" ${rev?'disabled':''}><span class="k">${CHOICE[j]}</span><span class="grow" dir="auto">${rich(o)}</span></button>`}).join('');
     const ok=rev&&rt.pick===q.k;
     return `<section class="card q"><div class="row"><span class="lab">تست دوباره ${fa(i+1)} از ${fa(ids.length)}</span><span class="tag ${KCLS[q.c]||''}">${q.c}</span></div><div class="pbar"><i style="width:${Math.round(i/ids.length*100)}%"></i></div>
      <div class="qtext" dir="auto">${rich(q.x)}</div><div class="opts">${optsH}</div>
-     ${rev?`<div class="row"><b style="color:${ok?'var(--good)':'var(--bad)'}">${ok?'درست شد':'باز هم غلط. این سؤال فردا دوباره می‌آید.'}</b></div><div class="expl" dir="auto">${rich(q.an)}</div><div class="row"><button class="btn pri" data-rnext="1">${i===ids.length-1?'تمام':'بعدی'}</button></div>`:''}</section>`;
+     ${rev?`<div class="row"><b style="color:${ok?'var(--good)':'var(--bad)'}">${ok?'درست شد':'باز هم غلط. این سؤال فردا دوباره می‌آید.'}</b></div>${originalOrderHint(rt,q)}<div class="expl" dir="auto">${rich(q.an)}</div><div class="row"><button class="btn pri" data-rnext="1">${i===ids.length-1?'تمام':'بعدی'}</button></div>`:''}</section>`;
   }
   return '';
 }
 function fixGo(){const sk=dayKey(V.day);const s=S.sess[sk];s.fixPhase='read';save();render();window.scrollTo(0,0)}
-function ropt(c){const sk=dayKey(V.day);const s=S.sess[sk];const rt=s.rt;if(rt.rev)return;const q=Q[s.wrong[rt.i]];rt.pick=c;rt.rev=true;rt.ans[q.id]=c;recordAnswer(q,c===q.k,'retest');save();render()}
+function ropt(c){const sk=dayKey(V.day);const s=S.sess[sk];const rt=s.rt;if(rt.rev)return;const q=Q[s.wrong[rt.i]];if(!q||!canonicalOptions(q).includes(c))return;rememberChoices(q,rt);rt.pick=c;rt.rev=true;rt.ans[q.id]=c;recordAnswer(q,c===q.k,'retest');save();render()}
 function rnext(){const sk=dayKey(V.day);const s=S.sess[sk];s.rt.i++;s.rt.rev=false;s.rt.pick=null;save();render();window.scrollTo(0,0)}
 function finishFix(s){if(s.fixDone)return;s.fixDone=true;s.retestRight=s.wrong.filter(id=>s.rt.ans[id]===Q[id].k).length;save()}
 /* ---------- END ---------- */
