@@ -494,6 +494,12 @@ body:has(.lockbar) main{padding-block-end:74px}
 @media(max-width:540px){.mock-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style><link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAADuUlEQVRIx6VWS4gcVRQ9575X1TU93TPpNuhkiAmI4g9cmI2CiCjoQvzhJmtBzEIUCclaxKUo7oSIiOBG3LiKSAQRlxE3ShQFQzJERxLHyUz3dH3evS6qe/pXPdOjb1FQdR/33Lrn3A+bzTYMI2fsZXBY9dHGrVZ538MqPe7hrtLEqssEIPsFS4CzopvCmDSRfYBRm+0XuM3+j8k4zEzmSw5x4NPPklSBVyaN5S/zgFjTKZqNQ4aAEMB5QQywef7AACMR1JYXpdWQEGyAwX01LXPE3k9Mp1OcevrQa8+3O90CALEHxm5W6EnuMt6nhZAB92YwQNWc8J1XVl59oS1E7PnWpzeyYE5IDDMWdOgEgxC8mU3QmBbWS7XUjjguRIwjAvj4ws2H7q3HET/6atOAyDHNrZeZqpWXF2oSjRZu+bnZaI/mogi20nIn7kpaDZdmevV6celq9sf1IqlJr6ePPlCPI174fjtJXC/V1cP+vmO1o4d97LGxrRd/661vBC8cK4dRACG6qZ1/++gTDzdDqg4IuV37u/jy4vb7X2xcupLVawTQTe3+4/Hrz7WeOrF4pB25CEHhFuT8t1vPvLnWSEQNu/XvJ+QigiQW7YStHXVCEitt//KzrZOPLb3xwfonX98E8NKTS++duq3RkGxHd3LV1IJy2bCYiBuGb4NmNyFJQxFMHJzQCQBkuXZT1CJ+eHb19z9zcTx3ZnWnq5ub6h0EoAhhIlAzMyPERkTvp1U/UILt0l7ymTjefSwWIRzTzGI/UIuNCHNKtH5cujSMyaBPffkw5LmJGMyEwywPfJbJYWWrGOOhf89gsLEmy7LkOKO3GqvarVQUuRlK12XYA8yK0WSDB2c2cz9JMaAKUwuhz4UQ48oeBqJlqRtUTYONcDGTZBqQxGTdNUVEQEUI2susCGOBFgrnWI8pnkZThdSkXhOSE0PHT0f205UsqXV/vVYQOLQox2/1dxyJkroDERRCQrC85PJUf17LLq8X/3QCgTtXox8v91RtYsCOAajaQiynz/2VF5blBsA5LtXlntvjFx9ZOn3ylqRGClHg3c9ufP7d1i9r6VbXVA1AHDMSJrHoCFWTvQgg2e9cZZWZISh2Mi0yffzBRuQAMs31mx86USy1mF76slKtlsI0QNXYI0Sw1dUSNSiadVGFVk0pG0Eg6KesnJZaMAbFYiK73T4v9t6Uhiny82wlJMws6Bw72JQ3meuW4T8fOciS838B9p7+3NPEfQHmWXU4x9I4uWrI3Hmwg8QxdPUvKTK4g8rsnEkAAAAASUVORK5CYII=" type="image/png" sizes="32x32">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<style>
+.day-notes-home{margin-top:12px}
+.day-notes-bar.card{padding:10px 12px;margin:0 0 12px;display:flex;align-items:center}
+.day-notes-download.btn{text-decoration:none;display:inline-flex;align-items:center;gap:8px;min-height:44px}
+.day-notes-download bdi{font-size:.77em;letter-spacing:.04em}
+</style>
 </head><body>
 <a class="ux-skip" href="#app" data-skipapp="1">رفتن به محتوای اصلی</a>
 <header class="top"><div class="top-in">
@@ -1642,7 +1648,7 @@ function parseRoute(input){
       return {key:'review/'+n+'/'+num,tab:'day',day:n,rev:{sk:dayKey(n),i:+num-1}};
     }
   }catch{}
-  const match=/^day-(\d+|drill|sprint|repair-[12]|weekly-\d+)$/.exec(key);
+  const match=/^day-(\d+|drill|sprint|adaptive|repair-[12]|weekly-\d+)$/.exec(key);
   if(match){
     const val=match[1],day=/^\d+$/.test(val)?Number(val):val;
     if(String(day).startsWith('weekly-')&&!DAYS[+String(day).slice(7)-1]?.fri)return parseRoute('home');
@@ -1653,7 +1659,7 @@ function parseRoute(input){
 }
 function pageName(v){
   if(v.tab==='mock')return 'شبیه‌سازی '+fa(v.mock);
-  if(v.tab==='day')return v.rev?'مرور جزوه':String(v.day).startsWith('weekly-')?'مرور هفته':v.day==='sprint'?'تست سریع':v.day==='drill'?'تمرین':String(v.day).startsWith('repair-')?'تمرین ترمیم':'روز '+fa(v.day);
+  if(v.tab==='day')return v.rev?'مرور جزوه':String(v.day).startsWith('weekly-')?'مرور هفته':v.day==='sprint'?'تست سریع':v.day==='adaptive'?'تمرین پیشنهادی':v.day==='drill'?'تمرین':String(v.day).startsWith('repair-')?'تمرین ترمیم':'روز '+fa(v.day);
   return v.lib?'جزوه':ROUTE_LABELS[v.tab];
 }
 function parentRoute(v){
@@ -1763,10 +1769,62 @@ function lineChart(vals,labels){
 function coverage(){
   return COURSES.map(c=>{const us=Object.keys(UN).filter(k=>UN[k].c===c);let tot=0,rd=0;us.forEach(u=>UN[u].p.forEach(p=>{if(PG[p].k==='qlist')return;tot++;if(S.lib[p])rd++}));return {c,tot,rd,p:tot?rd/tot:0}})}
 /* ---------- HOME ---------- */
+
+// Optional recommendations, computed from the current account snapshot only.
+function adaptiveFocus(day) {
+  const due=new Set(dueIds()), now=reviewClock(), groups=new Map();
+  for(const id of wrongIds()){
+    const q=Q[id], s=S.qs[id];
+    if(!q||q.f||!UN[q.u]||reservedMock(id))continue;
+    const g=groups.get(q.u)||{unit:q.u,ids:[],due:0,weight:0};
+    g.ids.push(id);
+    g.due+=Number(due.has(id));
+    g.weight+=(due.has(id)?4:0)+Math.min(s.wr,3)+Math.max(0,2-(s.box||0))+(now-s.last<=7?1:0);
+    groups.set(q.u,g);
+  }
+  const focus=[...groups.values()].sort((a,b)=>b.due-a.due||b.weight-a.weight||b.ids.length-a.ids.length||a.unit.localeCompare(b.unit))[0];
+  if(focus){
+    const roll=focus.ids.sort((a,b)=>Number(due.has(b))-Number(due.has(a))||S.qs[b].wr-S.qs[a].wr||S.qs[a].due-S.qs[b].due||a.localeCompare(b));
+    // Respect spaced repetition: questions not due only suggest a lesson.
+    const quiz=roll.filter(id=>due.has(id)&&S.qs[id].last<now).slice(0,5);
+    const page=[...roll.flatMap(id=>Q[id].pg||[]),...UN[focus.unit].p].map(id=>partRanges[id]?id:RV5.meta[id]?.parts?.[0]?.[0]).find(id=>partRanges[id]);
+    return {...focus,page,quiz};
+  }
+  const page=(day.read||[]).find(id=>!lessonRead(id)&&partRanges[id]);
+  return page?{page,quiz:[],fallback:true}:null;
+}
+function startAdaptive(){
+  const previous=S.sess.adaptive;
+  if(previous?.init&&!previous.ended)return true;
+  const focus=adaptiveFocus(DAYS[todayDay()-1]);
+  if(!focus?.quiz.length)return false;
+  S.sess.adaptive={init:true,started:Date.now(),gate:[],quiz:focus.quiz,paced:true};
+  save();return true;
+}
+function adaptiveCard(day){
+  const focus=adaptiveFocus(day), active=S.sess.adaptive?.init&&!S.sess.adaptive.ended;
+  if(!focus&&!active)return '';
+  const title='پیشنهاد مطالعهٔ امروز', topic=focus?.unit?UN[focus.unit].t:focus?.page?pageLabel(focus.page):'تمرین پیشنهادی قبلی';
+  const detail=focus?.fallback?'هنوز خطای حل‌نشده‌ای ثبت نشده. اگر وقتت کمه، از همین بخش شروع کن.'
+    :focus?fa(focus.ids.length)+' سؤال در دفترچهٔ خطا · '+fa(focus.due)+' سؤال موعد مرور دارد.':'می‌تونی جلسهٔ قبلی رو از همون‌جایی که موند ادامه بدی.';
+  return `<section class="card" aria-labelledby="adaptive-heading">
+    <h2 id="adaptive-heading">${title}</h2><p><strong>${esc(topic)}</strong></p><p class="mute small">${detail}</p>
+    <div class="row">${focus?.page?`<button type="button" class="btn sm" data-lessonpage="${esc(focus.page)}">مرور جزوهٔ مرتبط</button>`:''}
+    ${active||focus?.quiz.length?`<button type="button" class="btn sm pri" data-adaptive="1">${active?'ادامهٔ تمرین پیشنهادی':'تمرین '+fa(focus.quiz.length)+' سؤال'}</button>`:''}</div>
+  </section>`;
+}
+function dayNotesDownload(n){
+  if(!Number.isInteger(n) || !DAYS[n-1])return '';
+  const file='day-'+String(n).padStart(2,'0')+'.pdf';
+  return `<a class="btn day-notes-download" href="./${file}" download="${file}" aria-label="دانلود جزوهٔ روز ${fa(n)} به‌صورت PDF">دانلود جزوهٔ روز <bdi>PDF</bdi></a>`;
+}
+function dayNotesBar(n){
+  return `<section class="card day-notes-bar" aria-label="نسخهٔ آفلاین جزوهٔ روز">${dayNotesDownload(n)}</section>`;
+}
 function vHome(){
   const n=todayDay(),day=DAYS[n-1],s=S.sess[dayKey(n)];
   const mock=mockNumberForDay(n);
-  if(mock)return mockDayCard(getMock(mock))+coachTeaser();
+  if(mock)return dayNotesBar(n)+mockDayCard(getMock(mock))+coachTeaser();
   const done=DAYS.filter(d=>dayDone(d.n)).length, dl=daysToExam();
   const readToday=day.kind==='read'?day.read.filter(lessonRead).length:0;
   const due=dueIds().length, q=day.quota;
@@ -1778,13 +1836,14 @@ function vHome(){
   return `<div class="ux-home">
     <section class="card ux-today" aria-labelledby="todayHeading">
       <div class="ux-kicker"><span>برنامهٔ مطالعه</span><span>${esc(date)}</span></div>
-      <h1 id="todayHeading">${esc(day.blocks[0].label)}</h1>
+      <h1 id="todayHeading">${esc(day.blocks[0].label)}</h1><div class="day-notes-home">${dayNotesDownload(n)}</div>
       ${day.blocks.length>1?`<ul class="ux-today-topics">${day.blocks.slice(1).map(x=>`<li>${esc(x.label)}</li>`).join('')}</ul>`:''}
       ${budget.length?`<dl class="ux-budget ${budget.length===4?'ux-budget-four':''}">${budget.map(([name,time])=>`<div><dt>${name}</dt><dd><b>${fa(time)}</b> دقیقه</dd></div>`).join('')}</dl>`:''}
       ${day.kind==='read'?`<div class="ux-progress"><span>مطالعهٔ امروز</span><span>${fa(readToday)} از ${fa(day.read.length)} بخش</span><progress max="${day.read.length}" value="${readToday}" aria-label="پیشرفت مطالعهٔ امروز"></progress></div>`:''}
       <div class="ux-today-actions"><button type="button" class="btn pri" ${s?.init||day.fri?`data-go="day-${n}"`:`data-startday="${n}"`}>${label}<span aria-hidden="true">←</span></button>${!day.fri?' <button type="button" class="btn" data-sprint="1">تست سریع <span>۱۰ دقیقه</span></button>':''}</div>
     </section>
     <aside class="ux-aside" aria-label="پیشرفت و میان‌برها">
+      ${adaptiveCard(day)}
       <section class="card ux-countdown">
         <div><span class="lab">آزمون · ۱۶ بهمن</span><div class="ux-days"><b>${fa(Math.max(0,dl))}</b> روز باقی مانده</div></div>
         <div class="ux-count-meta"><span><b>${fa(done)}</b> روز کامل‌شده</span><span><b>${fa(streak())}</b> روز پیاپی</span></div>
@@ -1826,6 +1885,7 @@ function vPlan(){
 /* ---------- DAY ---------- */
 function stageOf(s){ if(!s.gate||!s.gate.length)s.readDone=true; if(!s.readDone)return 'read'; if(!s.quizDone)return 'quiz'; if(!s.fixDone)return 'fix'; return 'end'}
 function dayMeta(key){
+  if(key==='adaptive')return {n:0,date:'',kind:'review',blocks:[],quota:{tests:S.sess.adaptive?.quiz?.length||0,testMin:0}};
   if(String(key).startsWith('weekly-'))return {n:0,date:'',kind:'review',blocks:[],quota:{tests:S.sess[key]?.quiz?.length||0,testMin:0}};
   if(String(key).startsWith('repair-'))return {n:0,date:'',kind:'test',blocks:[{label:'تمرین ترمیم',course:null}],quota:{tests:5,testMin:12,errMin:0,langMin:0}};
   if(key==='sprint')return {n:0,date:'',kind:'test',blocks:[{label:'تست سریع',course:null}],quota:{tests:5,testMin:10,errMin:0,langMin:0}};
@@ -1865,11 +1925,12 @@ function vDay(){
   if(!canRev||!V.rev||V.rev.sk!==sk)V.rev=null;
   if(V.rev){body=readerView(s,sk,s.gate,'rev','',true)}
   else if(st==='read')body=readerView(s,sk,s.gate,'read')
-  else if(st==='quiz')body=quizView(s,sk,day)
+  else if(st==='quiz'||Number.isInteger(V.quizInspect))body=quizView(s,sk,day)
   else if(st==='fix')body=fixView(s,sk)
   else body=endView(s,sk,day,isDrill);
   if(!V.rev&&st!=='read')body=backBar(s,sk,st)+body;
-  const head=isDrill?`<h1>${weekly?'مرور همهٔ سؤال‌های هفته':key==='sprint'?'تست سریع':String(key).startsWith('repair-')?'تمرین ترمیم':s.lang?'تمرین زبان':'تمرین دفترچهٔ خطا'}</h1>`:`<div class="row"><span class="lab">${esc(day.date)} | روز ${fa(key)} از ${fa(DAYS.length)}</span><span class="chip">${KIND[day.kind]}</span>${courseDots(day).map(c=>`<span class="chip ${KCLS[c]||''}"><i class="dot c"></i>${c}</span>`).join('')}${langChip(day)}</div>
+  if(!V.rev&&!Number.isInteger(V.quizInspect)&&['fix','end'].includes(st)&&s.quiz?.some(id=>s.ans?.[id]!==undefined))body='<div class="row"><button type="button" class="btn sm" data-qprev="end">سؤال قبلی</button></div>'+body;
+  const head=isDrill?`<h1>${weekly?'مرور همهٔ سؤال‌های هفته':key==='sprint'?'تست سریع':key==='adaptive'?'تمرین پیشنهادی':String(key).startsWith('repair-')?'تمرین ترمیم':s.lang?'تمرین زبان':'تمرین دفترچهٔ خطا'}</h1>`:`<div class="row"><span class="lab">${esc(day.date)} | روز ${fa(key)} از ${fa(DAYS.length)}</span><span class="chip">${KIND[day.kind]}</span>${courseDots(day).map(c=>`<span class="chip ${KCLS[c]||''}"><i class="dot c"></i>${c}</span>`).join('')}${langChip(day)}</div>
    <div><h1>${esc(day.blocks[0].label)}</h1>${day.blocks.slice(1).map(x=>`<div class="mute" style="margin-top:4px;font-size:17px">+ ${esc(x.label)}</div>`).join('')}</div><div class="row" style="gap:6px">${quotaChips(day)}</div>`;
   return `<header class="dayhead">${head}<ol class="ux-study-steps" aria-label="مراحل جلسه">${steps}</ol></header>${!isDrill&&day.fri?weeklyCard(key):''}${body}`;
 }
@@ -1961,37 +2022,40 @@ function optionLabel(q,attempt,canonical){
 function originalOrderHint(attempt,q){
   return attempt.optionOrders?.[q.id]?'<p class="mute small">شمارهٔ گزینه‌ها در متن تحلیل بر اساس ترتیب دفترچهٔ اصلی است.</p>':'';
 }
+function questionNav(previous,next,pAttr,nAttr){
+  return `<nav class="row question-nav" aria-label="جابه‌جایی سؤال‌ها"><button type="button" class="btn sm" ${pAttr} ${previous?'':'disabled'}>سؤال قبلی</button><button type="button" class="btn sm pri" ${nAttr} ${next?'':'disabled'}>${next||'سؤال بعدی'}</button></nav>`;
+}
 function quizView(s,sk,day){
   const ids=s.quiz||[];s.ans=s.ans||{};
   if(!s.qt0){s.qt0=Date.now();save()}
   const answered=ids.filter(id=>s.ans[id]!==undefined).length;
   const rv=answered>0&&s.rev===ids[answered-1];
-  if(answered===ids.length&&!rv){finishQuiz(s);return fixView(s,sk)}
-  const idx=rv?answered-1:answered;const q=Q[ids[idx]];
-  const rev=rv;
+  const inspecting=Number.isInteger(V.quizInspect)&&V.quizInspect>=0&&V.quizInspect<answered;
+  if(answered===ids.length&&!rv&&!inspecting){finishQuiz(s);return fixView(s,sk)}
+  const idx=inspecting?V.quizInspect:rv?answered-1:answered;const q=Q[ids[idx]];
+  const rev=rv||inspecting;
+  const next=inspecting?(idx===answered-1?'برگشت به ادامهٔ جلسه':'سؤال بعدی'):rv?(idx===ids.length-1?'پایان آزمون':'سؤال بعدی'):'';
+  const controls=questionNav(idx>0,next,'data-qprev="1"','data-qnext="1"');
   const weekly=String(V.day).startsWith('weekly-');
   const prior=weekly?weeklyQuestions(+String(V.day).slice(7)).get(q.id):null;
   const weeklyLabels={right:'قبلاً درست',wrong:'قبلاً غلط',blank:'قبلاً بی‌جواب',answered:'قبلاً پاسخ داده شده'};
   const myAns=s.ans[q.id];
   const order=shownOptions(q,s,myAns,String(V.day).startsWith('weekly-'));
-  const optsH=order.map((opt,i)=>{ const o=q.o[opt-1];let c='';const picked=rev&&s.pick===opt;
+  const optsH=order.map((opt,i)=>{ const o=q.o[opt-1];let c='';const picked=rev&&myAns===opt;
     if(rev&&!s.exam){ if(opt===q.k&&!q.f)c='right'; else if(picked)c='wrong'; }
     return `<button class="opt ${c}" data-opt="${opt}" ${rev?'disabled':''}><span class="k">${CHOICE[i]}</span><span class="grow" dir="auto">${rich(o)}</span></button>`}).join('');
   let after='';
-  if(rev&&s.exam){
-    after=`<div class="row"><button class="btn pri" data-qnext="1">${idx===ids.length-1?'دیدن نتیجه':'سؤال بعدی'}</button></div>`;
-  } else if(rev){
-    const ok=s.pick===q.k;
+  if(rev&&!s.exam){
+    const ok=myAns===q.k;
     after=`${q.f?`<div class="flag"><b>کلید این سؤال مشکوک است.</b> کلید رسمی سنجش گزینهٔ ${CHOICE[q.k-1]} است، ولی حل مستقل گزینهٔ ${esc(q.ind||'؟')} می‌دهد. این سؤال در نمرهٔ تو حساب نمی‌شود و جزوه‌اش اجباری نیست؛ تحلیل را بخوان و خودت قضاوت کن.</div>`:`<div class="verdict ${ok?'ok':'no'}">${ok?'✓ درست':'✕ غلط'}${ok?'':`<span class="mute small" style="font-weight:500">پاسخ درست: گزینهٔ ${optionLabel(q,s,q.k)}</span>`}</div>`}
-      ${originalOrderHint(s,q)}<div class="expl" dir="auto">${rich(q.an||'تحلیلی ثبت نشده.')}</div>
-      <div class="row"><button class="btn pri" data-qnext="1">${idx===ids.length-1?'پایان آزمون':'سؤال بعدی'}</button></div>`;
+      ${originalOrderHint(s,q)}<div class="expl" dir="auto">${rich(q.an||'تحلیلی ثبت نشده.')}</div>`;
   }
   return `<section class="card q qcard ${KCLS[q.c]||''}"><div class="row"><span class="lab">سؤال ${fa(idx+1)} از ${fa(ids.length)}</span>${prior?`<span class="chip">پاسخ هفته: ${weeklyLabels[prior]}</span>`:''}<span class="tag ${KCLS[q.c]||''}">${q.c}</span><span class="chip">${fa(q.y)} | سؤال ${fa(q.n)}</span><span class="grow"></span>${timerHTML(day,s)}</div>
-   <div class="pbar"><i style="width:${Math.round(idx/ids.length*100)}%"></i></div>
+   ${controls}<div class="pbar"><i style="width:${Math.round(idx/ids.length*100)}%"></i></div>
    ${mockPassage(q)}<div class="qtext" dir="auto">${rich(q.x)}</div><div class="opts">${optsH}</div>${after}</section>`;
 }
 function answerQ(choice){
-  const sk=dayKey(V.day);const s=S.sess[sk];const ids=s.quiz;const answered=ids.filter(id=>s.ans[id]!==undefined).length;
+  const sk=dayKey(V.day);const s=S.sess[sk];if(Number.isInteger(V.quizInspect)||s.quizDone)return;const ids=s.quiz;const answered=ids.filter(id=>s.ans[id]!==undefined).length;
   if(answered>0&&s.rev===ids[answered-1])return;
   const q=Q[ids[answered]];if(!q||!canonicalOptions(q).includes(choice))return;
   rememberChoices(q,s);
@@ -2005,7 +2069,23 @@ function answerQ(choice){
   }
   save();render();
 }
-function qNext(){const sk=dayKey(V.day);const s=S.sess[sk];s.rev=null;s.pick=null;save();render();window.scrollTo(0,0)}
+function qPrev(fromFinish=false){
+  const s=S.sess[dayKey(V.day)];
+  const count=s.quiz.filter(id=>s.ans?.[id]!==undefined).length;
+  const idx=fromFinish?count:Number.isInteger(V.quizInspect)?V.quizInspect:(s.rev?count-1:count);
+  if(idx<1)return;
+  V.quizInspect=idx-1;render();window.scrollTo(0,0);
+}
+function qNext(){
+  const s=S.sess[dayKey(V.day)];
+  if(Number.isInteger(V.quizInspect)){
+    const count=s.quiz.filter(id=>s.ans?.[id]!==undefined).length;
+    if(V.quizInspect+1<count)V.quizInspect++;else delete V.quizInspect;
+    render();window.scrollTo(0,0);return;
+  }
+  if(!s.rev)return;
+  s.rev=null;s.pick=null;save();render();window.scrollTo(0,0);
+}
 function finishQuiz(s){
   if(s.quizDone)return;
   s.quizDone=true;s.rev=null;
@@ -2057,22 +2137,39 @@ function fixView(s,sk){
     s.fixPhase='retest';s.rt={i:0,ans:{}};save();return fixView(s,sk);
   }
   if(s.fixPhase==='retest'){
-    const rt=s.rt;const ids=w;const i=rt.i;
+    const rt=s.rt;const ids=w, inspecting=Number.isInteger(V.retestInspect);
+    const i=inspecting?V.retestInspect:rt.i;
     if(i>=ids.length){finishFix(s);return fixView(s,sk)}
-    const q=Q[ids[i]];const rev=rt.rev;
+    const q=Q[ids[i]],rev=inspecting||rt.rev,pick=rt.ans?.[q.id];
+    const next=inspecting?(i+1>=rt.i?'برگشت به ادامهٔ جلسه':'سؤال بعدی'):rev?(i===ids.length-1?'تمام':'سؤال بعدی'):'';
+    const controls=questionNav(i>0,next,'data-rprev="1"','data-rnext="1"');
     const order=shownOptions(q,rt,rt.ans?.[q.id],true);
-    const optsH=order.map((opt,j)=>{const o=q.o[opt-1];let c='';if(rev){if(opt===q.k)c='right';else if(rt.pick===opt)c='wrong'}
+    const optsH=order.map((opt,j)=>{const o=q.o[opt-1];let c='';if(rev){if(opt===q.k)c='right';else if(pick===opt)c='wrong'}
       return `<button class="opt ${c}" data-ropt="${opt}" ${rev?'disabled':''}><span class="k">${CHOICE[j]}</span><span class="grow" dir="auto">${rich(o)}</span></button>`}).join('');
-    const ok=rev&&rt.pick===q.k;
-    return `<section class="card q"><div class="row"><span class="lab">تست دوباره ${fa(i+1)} از ${fa(ids.length)}</span><span class="tag ${KCLS[q.c]||''}">${q.c}</span></div><div class="pbar"><i style="width:${Math.round(i/ids.length*100)}%"></i></div>
+    const ok=rev&&pick===q.k;
+    return `<section class="card q"><div class="row"><span class="lab">تست دوباره ${fa(i+1)} از ${fa(ids.length)}</span><span class="tag ${KCLS[q.c]||''}">${q.c}</span></div>${controls}<div class="pbar"><i style="width:${Math.round(i/ids.length*100)}%"></i></div>
      <div class="qtext" dir="auto">${rich(q.x)}</div><div class="opts">${optsH}</div>
-     ${rev?`<div class="row"><b style="color:${ok?'var(--good)':'var(--bad)'}">${ok?'درست شد':'باز هم غلط. این سؤال فردا دوباره می‌آید.'}</b></div>${originalOrderHint(rt,q)}<div class="expl" dir="auto">${rich(q.an)}</div><div class="row"><button class="btn pri" data-rnext="1">${i===ids.length-1?'تمام':'بعدی'}</button></div>`:''}</section>`;
+     ${rev?`<div class="row"><b style="color:${ok?'var(--good)':'var(--bad)'}">${ok?'درست شد':'باز هم غلط. این سؤال فردا دوباره می‌آید.'}</b></div>${originalOrderHint(rt,q)}<div class="expl" dir="auto">${rich(q.an)}</div>`:''}</section>`;
   }
   return '';
 }
 function fixGo(){const sk=dayKey(V.day);const s=S.sess[sk];s.fixPhase='read';save();render();window.scrollTo(0,0)}
-function ropt(c){const sk=dayKey(V.day);const s=S.sess[sk];const rt=s.rt;if(rt.rev)return;const q=Q[s.wrong[rt.i]];if(!q||!canonicalOptions(q).includes(c))return;rememberChoices(q,rt);rt.pick=c;rt.rev=true;rt.ans[q.id]=c;recordAnswer(q,c===q.k,'retest');save();render()}
-function rnext(){const sk=dayKey(V.day);const s=S.sess[sk];s.rt.i++;s.rt.rev=false;s.rt.pick=null;save();render();window.scrollTo(0,0)}
+function ropt(c){const sk=dayKey(V.day);const s=S.sess[sk];const rt=s.rt;if(rt.rev||Number.isInteger(V.retestInspect))return;const q=Q[s.wrong[rt.i]];if(!q||!canonicalOptions(q).includes(c))return;rememberChoices(q,rt);rt.pick=c;rt.rev=true;rt.ans[q.id]=c;recordAnswer(q,c===q.k,'retest');save();render()}
+function rprev(){
+  const rt=S.sess[dayKey(V.day)].rt;
+  const i=Number.isInteger(V.retestInspect)?V.retestInspect:rt.i;
+  if(i<1)return;
+  V.retestInspect=i-1;render();window.scrollTo(0,0);
+}
+function rnext(){
+  const rt=S.sess[dayKey(V.day)].rt;
+  if(Number.isInteger(V.retestInspect)){
+    if(V.retestInspect+1<rt.i)V.retestInspect++;else delete V.retestInspect;
+    render();window.scrollTo(0,0);return;
+  }
+  if(!rt.rev)return;
+  rt.i++;rt.rev=false;rt.pick=null;save();render();window.scrollTo(0,0);
+}
 function finishFix(s){if(s.fixDone)return;s.fixDone=true;s.retestRight=s.wrong.filter(id=>s.rt.ans[id]===Q[id].k).length;save()}
 /* ---------- END ---------- */
 function endView(s,sk,day,isDrill){
@@ -2081,7 +2178,7 @@ function endView(s,sk,day,isDrill){
   return `<section class="card" style="display:flex;flex-direction:column;gap:14px;align-items:flex-start">
    <div class="row" style="gap:18px">${ringSVG(sc.total?sc.right/sc.total:1,92,sc.total?fa(pct)+'٪':'✓',9)}<div><h2>${s.ended?'این روز بسته شده':'آزمون و رفع اشکال تمام شد'}</h2><div class="mute">درست <b class="num">${fa(sc.right)}</b> از <b class="num">${fa(sc.total)}</b> سؤال${s.wrong&&s.wrong.length?` | بعد از جزوه ${fa(s.retestRight||0)} از ${fa(s.wrong.length)} غلط را درست زدی`:''}</div></div></div>
    ${day.n===57?'<button class="btn sm" data-go="saved">دیدن نشان‌ها</button>':''}
-   <div class="row">${s.ended?`<button class="btn pri" data-go="${isDrill?((V.day==='sprint'||String(V.day).startsWith('weekly-'))?'home':String(V.day).startsWith('repair-')?'coach':'notes'):(day.n<DAYS.length?'day-'+(day.n+1):'home')}">${isDrill?((V.day==='sprint'||String(V.day).startsWith('weekly-'))?'خانه':String(V.day).startsWith('repair-')?'بازگشت به کوچینگ':'بازگشت به دفترچه'):'روز بعد'}</button>`:`<button class="btn pri" data-endday="1">${isDrill?'پایان تمرین':'پایان روز '+fa(day.n)}</button>`}<button class="btn" data-go="home">خانه</button></div>
+   <div class="row">${s.ended?`<button class="btn pri" data-go="${isDrill?((V.day==='sprint'||V.day==='adaptive'||String(V.day).startsWith('weekly-'))?'home':String(V.day).startsWith('repair-')?'coach':'notes'):(day.n<DAYS.length?'day-'+(day.n+1):'home')}">${isDrill?((V.day==='sprint'||V.day==='adaptive'||String(V.day).startsWith('weekly-'))?'خانه':String(V.day).startsWith('repair-')?'بازگشت به کوچینگ':'بازگشت به دفترچه'):'روز بعد'}</button>`:`<button class="btn pri" data-endday="1">${isDrill?'پایان تمرین':'پایان روز '+fa(day.n)}</button>`}<button class="btn" data-go="home">خانه</button></div>
   </section>`}
 function endDay(){
   const key=V.day,sk=dayKey(key);const s=S.sess[sk];if(!s||s.ended)return;s.ended=Date.now();
@@ -2303,7 +2400,7 @@ function render(){
   const app=document.getElementById('app');
   let h='';
   try{
-    if(V.tab==='home')h=vHome();else if(V.tab==='plan')h=vPlan();else if(V.tab==='day')h=vDay();else if(V.tab==='notes')h=vNotes();
+    if(V.tab==='home')h=vHome();else if(V.tab==='plan')h=vPlan();else if(V.tab==='day')h=(typeof V.day==='number'&&!V.rev?dayNotesBar(V.day):'')+vDay();else if(V.tab==='notes')h=vNotes();
     else if(V.tab==='stats')h=vStats();else if(V.tab==='lib')h=vLib();else if(V.tab==='ice')h=vIce();else if(V.tab==='set')h=vSet();
     else if(V.tab==='interview')h=vInterview();
     else if(V.tab==='diagrams')h=vDiagrams();
@@ -2327,7 +2424,7 @@ function startQTimer(){ if(QT)clearInterval(QT);const el=document.getElementById
   const f=()=>{const t0=+el.dataset.t0,m=+el.dataset.min;const left=Math.round(m*60-(Date.now()-t0)/1000);const a=Math.abs(left);el.textContent=(left<0?'-':'')+fa(String(Math.floor(a/60)).padStart(2,'0'))+':'+fa(String(a%60).padStart(2,'0'));el.classList.toggle('low',left<300)};
   f();QT=setInterval(()=>{if(!document.getElementById('qtimer')){clearInterval(QT);return}f()},1000)}
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-repairmock],[data-mocklaunch],[data-mockjump],[data-mockmark],[data-mockanswer],[data-mocksubmit],[data-mockerror],[data-mockics],[data-togglefigures],[data-figurefilter],[data-zoomfig],[data-closefig],[data-weekly],[data-reviewday],[data-back],[data-coursefilter],[data-jumptopic],[data-sprint],[data-skipread],[data-pacedfix],[data-fullread],[data-mark],[data-markread],[data-lessonpage],[data-caseclock],[data-casescore],[data-cloudaction],[data-tts],[data-fs],[data-go],[data-startday],[data-drill],[data-langdrill],[data-openlang],[data-next],[data-rv],[data-rv0],[data-bk],[data-pg],[data-opt],[data-qnext],[data-fixgo],[data-ropt],[data-rnext],[data-endday],[data-openunit],[data-libpg],[data-copybk],[data-restore],[data-reset],[data-fontclear]');
+  const t=e.target.closest('[data-repairmock],[data-mocklaunch],[data-mockjump],[data-mockmark],[data-mockanswer],[data-mocksubmit],[data-mockerror],[data-mockics],[data-togglefigures],[data-figurefilter],[data-zoomfig],[data-closefig],[data-weekly],[data-reviewday],[data-back],[data-coursefilter],[data-jumptopic],[data-sprint],[data-adaptive],[data-skipread],[data-pacedfix],[data-fullread],[data-mark],[data-markread],[data-lessonpage],[data-caseclock],[data-casescore],[data-cloudaction],[data-tts],[data-fs],[data-go],[data-startday],[data-drill],[data-langdrill],[data-openlang],[data-next],[data-rv],[data-rv0],[data-bk],[data-pg],[data-opt],[data-qprev],[data-qnext],[data-fixgo],[data-ropt],[data-rprev],[data-rnext],[data-endday],[data-openunit],[data-libpg],[data-copybk],[data-restore],[data-reset],[data-fontclear]');
   if(!t)return;
   const d=t.dataset;
   if(handleMockAction(d,t))return;
@@ -2354,6 +2451,7 @@ document.addEventListener('click',e=>{
   if(d.go){go(d.go);return}
   if(d.langdrill){if(startLangDrill()){go('day-drill');}else toast('سؤال زبان هنوز اضافه نشده');return}
   if(d.drill){startDrill();go('day-drill');return}
+  if(d.adaptive){if(startAdaptive())go('day-adaptive');else toast('فعلاً سؤالِ آماده برای تمرین نداری.');return}
   if(d.sprint){if(startSprint())go('day-sprint');else toast('فعلاً سؤالِ مرور نداری.');return}
   if(d.skipread){
     const s=S.sess[dayKey(V.day)];
@@ -2388,9 +2486,11 @@ document.addEventListener('click',e=>{
     render();window.scrollTo(0,0);return}
   if(d.pg!==undefined){if(V.rev)go('review/'+V.day+'/'+(+d.pg+1),{replace:true});else readerGo(+d.pg);return}
   if(d.opt){answerQ(+d.opt);return}
+  if(d.qprev){qPrev(d.qprev==='end');return}
   if(d.qnext){qNext();return}
   if(d.fixgo){fixGo();return}
   if(d.ropt){ropt(+d.ropt);return}
+  if(d.rprev){rprev();return}
   if(d.rnext){rnext();return}
   if(d.endday){endDay();return}
   if(d.openlang){const [u,p]=d.openlang.split('|');go(unitRoute(u,+p));return}
