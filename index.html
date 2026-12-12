@@ -492,7 +492,7 @@ body:has(.lockbar) main{padding-block-end:74px}
 .mock-score dt{font-size:.85rem;color:var(--mute)}
 .mock-score dd{margin:0;font-weight:700}
 @media(max-width:540px){.mock-actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
-</style><link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAADuUlEQVRIx6VWS4gcVRQ9575X1TU93TPpNuhkiAmI4g9cmI2CiCjoQvzhJmtBzEIUCclaxKUo7oSIiOBG3LiKSAQRlxE3ShQFQzJERxLHyUz3dH3evS6qe/pXPdOjb1FQdR/33Lrn3A+bzTYMI2fsZXBY9dHGrVZ538MqPe7hrtLEqssEIPsFS4CzopvCmDSRfYBRm+0XuM3+j8k4zEzmSw5x4NPPklSBVyaN5S/zgFjTKZqNQ4aAEMB5QQywef7AACMR1JYXpdWQEGyAwX01LXPE3k9Mp1OcevrQa8+3O90CALEHxm5W6EnuMt6nhZAB92YwQNWc8J1XVl59oS1E7PnWpzeyYE5IDDMWdOgEgxC8mU3QmBbWS7XUjjguRIwjAvj4ws2H7q3HET/6atOAyDHNrZeZqpWXF2oSjRZu+bnZaI/mogi20nIn7kpaDZdmevV6celq9sf1IqlJr6ePPlCPI174fjtJXC/V1cP+vmO1o4d97LGxrRd/661vBC8cK4dRACG6qZ1/++gTDzdDqg4IuV37u/jy4vb7X2xcupLVawTQTe3+4/Hrz7WeOrF4pB25CEHhFuT8t1vPvLnWSEQNu/XvJ+QigiQW7YStHXVCEitt//KzrZOPLb3xwfonX98E8NKTS++duq3RkGxHd3LV1IJy2bCYiBuGb4NmNyFJQxFMHJzQCQBkuXZT1CJ+eHb19z9zcTx3ZnWnq5ub6h0EoAhhIlAzMyPERkTvp1U/UILt0l7ymTjefSwWIRzTzGI/UIuNCHNKtH5cujSMyaBPffkw5LmJGMyEwywPfJbJYWWrGOOhf89gsLEmy7LkOKO3GqvarVQUuRlK12XYA8yK0WSDB2c2cz9JMaAKUwuhz4UQ48oeBqJlqRtUTYONcDGTZBqQxGTdNUVEQEUI2susCGOBFgrnWI8pnkZThdSkXhOSE0PHT0f205UsqXV/vVYQOLQox2/1dxyJkroDERRCQrC85PJUf17LLq8X/3QCgTtXox8v91RtYsCOAajaQiynz/2VF5blBsA5LtXlntvjFx9ZOn3ylqRGClHg3c9ufP7d1i9r6VbXVA1AHDMSJrHoCFWTvQgg2e9cZZWZISh2Mi0yffzBRuQAMs31mx86USy1mF76slKtlsI0QNXYI0Sw1dUSNSiadVGFVk0pG0Eg6KesnJZaMAbFYiK73T4v9t6Uhiny82wlJMws6Bw72JQ3meuW4T8fOciS838B9p7+3NPEfQHmWXU4x9I4uWrI3Hmwg8QxdPUvKTK4g8rsnEkAAAAASUVORK5CYII=" type="image/png" sizes="32x32">
+</style><link rel="icon" type="image/svg+xml" sizes="any" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Crect%20x%3D%221%22%20y%3D%221%22%20width%3D%2230%22%20height%3D%2230%22%20rx%3D%228%22%20fill%3D%22%2313294d%22%20stroke%3D%22%234777b4%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22M6%2013l10-5%2010%205-10%205-10-5Zm4%202.2V20c3.5%203.2%208.5%203.2%2012%200v-4.8M26%2013v6%22%20fill%3D%22none%22%20stroke%3D%22%239ccaff%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <style>
 .day-notes-home{margin-top:12px}
@@ -1236,6 +1236,39 @@ body:has(#app[data-study-quiz="true"]),body:has(#app .lesson),body.focus{backgro
 @media(min-width:1024px){
  .top .ux-brand .minimal-study-icon{display:none}
 }
+</style>
+<style id="study-stats-layout">
+.stats-board{display:grid;gap:16px;min-width:0}
+.stats-title p,.stats-panel p{margin:4px 0 0;color:var(--mute);font-size:.84rem;line-height:1.75}
+.stats-title h1,.stats-panel h2{margin:0}
+.stats-title h1{font-size:clamp(1.55rem,4vw,2.1rem)}
+.stats-panel h2{font-size:1.06rem}
+.stats-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.stats-panel,.stats-kpi{padding:clamp(13px,2vw,22px);min-width:0;background:var(--surface);border:1px solid var(--glass-edge);border-radius:14px}
+.stats-kpi strong{display:block;color:var(--gold);font-size:clamp(1.36rem,3vw,2rem);line-height:1.35}
+.stats-kpi small,.stats-empty,.stats-meta{color:var(--mute);font-size:.76rem;line-height:1.7}
+.stats-pair{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:12px}
+.stats-compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.stats-chart{width:100%;display:block;direction:ltr;margin:10px auto 0;max-height:250px;overflow:visible}
+.stats-result{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:12px}
+.stats-donut{position:relative;display:grid;place-items:center;inline-size:104px;block-size:104px;border-radius:50%;flex:none;background:conic-gradient(var(--modern-aqua) 0 var(--stats-share),var(--stats-error) var(--stats-share) 100%)}
+.stats-donut:before{content:"";position:absolute;inset:10px;border-radius:50%;background:var(--surface)}
+.stats-donut strong{position:relative;font-size:1.3rem}
+.stats-board{--stats-error:#eaa77f}
+:root[data-study-theme="light"] .stats-board{--stats-error:#a34a24}
+.stats-key{list-style:none;padding:0;margin:0;color:var(--mute);font-size:.83rem;display:grid;gap:8px}
+.stats-key i{display:inline-block;background:var(--modern-aqua);inline-size:9px;block-size:9px;border-radius:3px;margin-inline-end:6px}
+.stats-key li+li i{background:var(--stats-error)}
+.stats-lines{list-style:none;margin:11px 0 0;padding:0;display:grid;gap:10px}
+.stats-label{display:flex;justify-content:space-between;align-items:baseline;gap:7px;font-size:.81rem}
+.stats-bar{display:block;overflow:hidden;height:6px;margin-block:4px 2px;background:var(--surface3);border-radius:8px}
+.stats-bar i{display:block;background:var(--gold);height:100%;border-radius:8px}
+.stats-bar.is-bank i{background:var(--modern-aqua)}
+.stats-weak{margin-top:10px;display:grid;gap:6px}
+.stats-weak .item{width:100%;text-align:start}
+.stats-empty{display:block;padding:18px 0}
+@media(max-width:820px){.stats-pair,.stats-compare{grid-template-columns:1fr}}
+@media(max-width:520px){.stats-board{gap:10px}.stats-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stats-panel,.stats-kpi{padding:12px}.stats-chart{min-height:110px}}
 </style>
 </head><body>
 <a class="ux-skip" href="#app" data-skipapp="1">رفتن به محتوای اصلی</a>
@@ -3005,17 +3038,54 @@ function vNotes(){
   return `<section class="card row"><div class="grow"><h2>${fa(ids.length)} سؤال در دفترچه</h2><div class="mute small">${fa(dueN)} مورد موعد مرور است. هر سؤال بعد از چند بار درست‌زدنِ پیاپی از دفترچه خارج می‌شود.</div></div><button class="btn pri" data-drill="1">تمرین ${fa(Math.min(5,dueN>=5?dueN:ids.length))} سؤال</button></section>
   <div class="list">${ids.map(id=>{const q=Q[id],s=S.qs[id];const d=s.due-reviewClock();return `<div class="card q"><div class="row"><span class="tag ${KCLS[q.c]||''}">${q.c}</span><span class="chip">${fa(q.y)} | ${fa(q.n)}</span><span class="chip">غلط <b class="num">${fa(s.wr)}</b></span><span class="chip">${d<=0?'موعد مرور: امروز':'مرور بعدی: '+fa(d)+' روز دیگر'}</span></div><div style="font-weight:700" dir="auto">${esc(q.tp)}</div><div class="mute small" dir="auto" style="white-space:pre-line">${esc(q.x.slice(0,220))}${q.x.length>220?'…':''}</div></div>`}).join('')}</div>`}
 /* ---------- STATS ---------- */
+function studyStatsTrend(hist){
+  const W=600,H=215,L=43,R=38,T=31,B=37;
+  const n=hist.length;
+  const x=i=>n===1?W/2:L+i*(W-L-R)/(n-1);
+  const y=p=>T+(100-p)*(H-T-B)/100;
+  const value=h=>Math.max(0,Math.min(100,Math.round(h.r/h.n*100)));
+  const label=h=>h.d==='drill'?'خطا':h.d==='sprint'?'سریع':typeof h.d==='number'?'روز '+fa(h.d):'آزمون';
+  const ticks=[0,25,50,75,100].map(v=>`<path d="M${L},${y(v)}H${W-R}" stroke="var(--line)"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" fill="var(--dim)" font-size="12">${fa(v)}</text>`).join('');
+  const points=hist.map((h,i)=>`${x(i)},${y(value(h))}`).join(' ');
+  return `<svg class="stats-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="درصد پاسخ درست در آزمون‌های اخیر">${ticks}
+    ${n>1?`<polyline points="${points}" fill="none" stroke="var(--gold)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`:''}
+    ${hist.map((h,i)=>`<g><title>${label(h)}: ${fa(h.r)} پاسخ درست از ${fa(h.n)}</title><circle cx="${x(i)}" cy="${y(value(h))}" r="5" fill="var(--surface)" stroke="var(--gold)" stroke-width="2.5"/>${n<=7||i===n-1?`<text x="${x(i)}" y="${y(value(h))-11}" text-anchor="middle" fill="var(--fg)" font-size="14" font-weight="700">${fa(value(h))}٪</text>`:''}${n<=7||i===n-1||i%3===0&&i<n-2?`<text x="${x(i)}" y="${H-9}" text-anchor="middle" fill="var(--mute)" font-size="13">${label(h)}</text>`:''}</g>`).join('')}</svg>`;
+}
 function vStats(){
-  const rows=[...COURSES,'زبان'].map(c=>{let a=0,w=0,seen=0;const tot=D.questions.filter(q=>q.c===c).length;D.questions.forEach(q=>{if(q.c===c&&S.qs[q.id]){a+=S.qs[q.id].att;w+=S.qs[q.id].wr;seen++}});const p=a?Math.round((1-w/a)*100):0;
-    return `<div class="card ${KCLS[c]}"><div class="row"><i class="dot c"></i><b class="grow">${c}</b><span class="num">${a?fa(p)+'٪':'—'}</span></div><div class="bar" style="margin:8px 0"><i style="width:${p}%"></i></div><div class="mute small">${fa(a)} پاسخ | ${fa(seen)} از ${fa(tot)} سؤال واقعی دیده شده</div></div>`}).join('');
-  // weakest units
-  const us={};D.questions.forEach(q=>{const s=S.qs[q.id];if(s&&s.att){const u=us[q.u]||(us[q.u]={a:0,w:0});u.a+=s.att;u.w+=s.wr}});
-  const weak=Object.keys(us).filter(k=>us[k].a>=2&&us[k].w>0).sort((a,b)=>us[b].w/us[b].a-us[a].w/us[a].a).slice(0,8);
-  const hist=S.hist.filter(h=>h.n>0).slice(-14);
-  const hb=hist.map(h=>`<div style="flex:1;min-width:14px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px"><div style="width:100%;max-width:26px;height:${Math.max(4,Math.round(h.r/h.n*90))}px;background:var(--gold);border-radius:5px 5px 2px 2px"></div><span class="small mute num">${h.d==='drill'?'خ':fa(h.d)}</span></div>`).join('');
-  return `<section class="grid2">${rows}</section>
-  <section class="card"><h2 style="margin-bottom:12px">روند درصد آزمون‌ها</h2>${hist.length?lineChart(hist.map(h=>Math.round(h.r/h.n*100)),hist.map(h=>h.d==='drill'?'خطا':h.d==='sprint'?'سریع':fa(h.d))):'<div class="mute">بعد از اولین آزمون نمودار پر می‌شود.</div>'}</section>
-  <section class="card"><h2 style="margin-bottom:10px">ضعیف‌ترین مباحث</h2>${weak.length?`<div class="list">${weak.map(k=>`<button class="item" data-openunit="${k}"><div class="grow"><b>${esc(UN[k].t)}</b><div class="mute small">${UN[k].c}</div></div><span class="num">${fa(Math.round((1-us[k].w/us[k].a)*100))}٪</span></button>`).join('')}</div>`:'<div class="mute">هنوز داده کافی نیست.</div>'}</section>`}
+  const courses=[...COURSES,'زبان'];
+  const counts=Object.fromEntries(courses.map(c=>[c,{c,total:0,seen:0,answers:0,wrong:0}]));
+  const units=Object.create(null);
+  for(const q of D.questions){
+    const row=counts[q.c];if(!row||q.f)continue;
+    row.total++;
+    const s=S.qs[q.id];if(!s||!(s.att>0))continue;
+    const a=Number(s.att),w=Math.max(0,Math.min(a,Number(s.wr)||0));
+    row.seen++;row.answers+=a;row.wrong+=w;
+    if(UN[q.u]){const u=units[q.u]||(units[q.u]={a:0,w:0});u.a+=a;u.w+=w;}
+  }
+  const rows=Object.values(counts);
+  const sum=k=>rows.reduce((n,r)=>n+r[k],0);
+  const a=sum('answers'),w=sum('wrong'),seen=sum('seen'),total=sum('total');
+  const pct=(n,d)=>d?Math.round(n/d*100):0;
+  const share=pct(a-w,a);
+  const hist=S.hist.filter(h=>h.n>0&&Number.isFinite(h.r)).slice(-12);
+  const weak=Object.entries(units).filter(([,v])=>v.a>=2&&v.w>0).sort(([,x],[,y])=>y.w/y.a-x.w/x.a||y.w-x.w).slice(0,6);
+  const bar=(value,bank=false)=>`<span class="stats-bar${bank?' is-bank':''}" aria-hidden="true"><i style="width:${value}%"></i></span>`;
+  const card=(value,label)=>`<div class="stats-kpi"><strong>${value}</strong><small>${label}</small></div>`;
+  return `<div class="stats-board">
+   <header class="stats-title"><h1>آمار مطالعه</h1><p>پیشرفتت را ببین و مشخص کن نوبت مرور کدام مبحث است.</p></header>
+   <div class="stats-kpis">${card(fa(a),'پاسخ ثبت‌شده')}${card(a?fa(share)+'٪':'—','دقت پاسخ‌ها')}${card(fa(seen),'سؤال یکتا پاسخ‌داده‌شده')}${card(total?fa(pct(seen,total))+'٪':'—','پوشش بانک سؤال')}</div>
+   <div class="stats-pair">
+    <section class="stats-panel"><h2>روند آزمون‌ها</h2><p>درصد پاسخ درست در حداکثر ۱۲ آزمون اخیر</p>${hist.length?studyStatsTrend(hist):'<span class="stats-empty">بعد از ثبت اولین آزمون، نمودار اینجا ظاهر می‌شود.</span>'}</section>
+    <section class="stats-panel"><h2>ترکیب پاسخ‌ها</h2><p>شامل تلاش‌های تکراری روی بانک سؤال</p>${a?`<div class="stats-result"><div class="stats-donut" style="--stats-share:${share}%" aria-hidden="true"><strong>${fa(share)}٪</strong></div><ul class="stats-key"><li><i></i>${fa(a-w)} پاسخ درست</li><li><i></i>${fa(w)} پاسخ غلط</li></ul></div>`:'<span class="stats-empty">هنوز پاسخی برای تحلیل ثبت نشده.</span>'}</section>
+   </div>
+   <div class="stats-compare">
+    <section class="stats-panel"><h2>دقت به تفکیک درس</h2><p>نسبت جواب درست به کل تلاش‌ها</p><ul class="stats-lines">${rows.map(r=>`<li><div class="stats-label"><b>${r.c}</b><span>${r.answers?fa(pct(r.answers-r.wrong,r.answers))+'٪':'بدون پاسخ'}</span></div>${bar(pct(r.answers-r.wrong,r.answers))}<small class="stats-meta">${fa(r.answers)} پاسخ</small></li>`).join('')}</ul></section>
+    <section class="stats-panel"><h2>پوشش بانک سؤال</h2><p>سؤال‌های یکتایی که دست‌کم یک بار جواب دادی</p><ul class="stats-lines">${rows.map(r=>`<li><div class="stats-label"><b>${r.c}</b><span>${r.total?fa(pct(r.seen,r.total))+'٪':'—'}</span></div>${bar(pct(r.seen,r.total),true)}<small class="stats-meta">${fa(r.seen)} از ${fa(r.total)} سؤال</small></li>`).join('')}</ul></section>
+   </div>
+   <section class="stats-panel"><h2>اولویت مرور</h2><p>مباحثی با حداقل دو تلاش و بیشترین نسبت خطا؛ برای باز کردن جزوه روی مبحث بزن.</p>${weak.length?`<div class="stats-weak">${weak.map(([k,v])=>`<button class="item" data-openunit="${esc(k)}"><span class="grow"><b>${esc(UN[k].t)}</b><span class="stats-meta" style="display:block">${esc(UN[k].c)} · ${fa(v.w)} غلط از ${fa(v.a)} پاسخ</span></span><span class="num">${fa(pct(v.w,v.a))}٪ خطا</span></button>`).join('')}</div>`:'<span class="stats-empty">هنوز دادهٔ کافی برای اولویت‌بندی نیست.</span>'}</section>
+  </div>`;
+}
 /* ---------- LIBRARY ---------- */
 function libMeta(k){const ps=UN[k].p;const c=ps.reduce((x,p)=>x+(PG[p]?PG[p].c:0),0);const m=Math.max(1,Math.round(c/1100));const rd=ps.filter(p=>S.lib[p]).length;return `${fa(ps.length)} صفحه | ${fa(m)} دقیقه${rd?`<br><span style="color:var(--good)">${fa(rd)} خوانده</span>`:''}`}
 const LIB_FILTER={term:'',course:'all'};
